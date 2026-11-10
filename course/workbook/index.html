@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Autonomous Studio Workbook · Quantum Melanin Media</title>
+<meta name="description" content="Try the first two lessons of The Autonomous Studio free: install your AI crew, then learn to run your studio from one terminal.">
+<link rel="canonical" href="https://quantummelaninmedia.com/course/workbook/">
+<meta property="og:title" content="The Autonomous Studio Workbook · Quantum Melanin Media">
+<meta property="og:description" content="Try the first two lessons of The Autonomous Studio free: install your AI crew, then learn to run your studio from one terminal.">
+<meta property="og:url" content="https://quantummelaninmedia.com/course/workbook/">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<meta name="theme-color" content="#2D1B4E">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a workbook app. Navy masthead band; a sticky lesson rail on wide screens (a drawer on phones);
+   one reading column per lesson: idea -> trap/check pair -> steps -> prompt -> proof -> workbook. QMM brand: navy + amber-gold. */
+:root {
+  --bg: #FBF8F1;
+  --surface: #FFFFFF;
+  --ink: #1E1530;
+  --muted: #5E5670;
+  --line: #E3DCCB;
+  --band: #2D1B4E;
+  --band-ink: #F5EFFF;
+  --band-muted: #C9BEDF;
+  --gold: #9C7A22;
+  --gold-bright: #C9A84C;
+  --lav: #EEE8F6;
+  --lav-line: #DCD0EB;
+  --trap-bg: #FCEBEC;
+  --trap-line: #B83A3A;
+  --trap-ink: #8B2929;
+  --check-bg: #FAF3DF;
+  --check-line: #C9A84C;
+  --check-ink: #6E5413;
+  --ok: #23704A;
+  --ok-bg: #E4F3EA;
+  --no: #A33434;
+  --no-bg: #FBE9E9;
+  --focus: #6A4BC4;
+  --on-gold: #1E1530;
+  --display: "Archivo", "Arial Black", "Segoe UI", sans-serif;
+  --body: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #140D24; --surface: #1D1431; --ink: #EEE8F8; --muted: #A99FC0; --line: #33284D;
+    --band: #0E0819; --band-ink: #F5EFFF; --band-muted: #A99FC0;
+    --gold: #D9B95C; --gold-bright: #D9B95C; --lav: #251A3D; --lav-line: #3A2D58;
+    --trap-bg: #36161F; --trap-line: #D06A6A; --trap-ink: #F4B1B1;
+    --check-bg: #2E2510; --check-line: #C9A84C; --check-ink: #EBD593;
+    --ok: #86D7A6; --ok-bg: #15301F; --no: #F2A0A0; --no-bg: #3A181D; --focus: #B9A2FF; --on-gold: #1E1530;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #140D24; --surface: #1D1431; --ink: #EEE8F8; --muted: #A99FC0; --line: #33284D;
+  --band: #0E0819; --band-ink: #F5EFFF; --band-muted: #A99FC0;
+  --gold: #D9B95C; --gold-bright: #D9B95C; --lav: #251A3D; --lav-line: #3A2D58;
+  --trap-bg: #36161F; --trap-line: #D06A6A; --trap-ink: #F4B1B1;
+  --check-bg: #2E2510; --check-line: #C9A84C; --check-ink: #EBD593;
+  --ok: #86D7A6; --ok-bg: #15301F; --no: #F2A0A0; --no-bg: #3A181D; --focus: #B9A2FF; --on-gold: #1E1530;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--band); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: 0.86em; background: var(--lav); border: 1px solid var(--lav-line); border-radius: 4px; padding: 0.05em 0.35em; overflow-wrap: anywhere; }
+h1, h2, h3 { text-wrap: balance; }
+
+/* masthead */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--band); color: var(--band-ink);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top-in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 10px 12px; padding-block: 10px; flex-wrap: wrap; }
+.brand { display: flex; flex-direction: column; text-decoration: none; margin-right: auto; min-width: 0; }
+.brand small { font: 600 10.5px/1.2 var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-bright); }
+.brand b { font: 900 17px/1.15 var(--display); letter-spacing: 0.02em; text-transform: uppercase; }
+.meter { display: flex; align-items: center; gap: 8px; font: 600 12.5px/1 var(--body); color: var(--band-muted); font-variant-numeric: tabular-nums; }
+.meter-bar { width: 110px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.14); overflow: hidden; }
+.meter-bar i { display: block; height: 100%; width: 0; background: var(--gold-bright); transition: width 300ms ease; }
+.top button, .top a.btn { font: 600 13px/1 var(--body); color: var(--band-ink); background: transparent; border: 1px solid rgba(255,255,255,0.28);
+  border-radius: 999px; padding: 8px 14px; cursor: pointer; text-decoration: none; }
+.top button:hover, .top a.btn:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+@media (max-width: 520px) { .meter-bar { width: 64px; } .brand small { display: none; } }
+
+/* frame */
+.frame { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 36px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 64px; }
+#nav { display: none; }
+#nav.open { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px 4px; }
+@media (min-width: 960px) {
+  .frame { grid-template-columns: 270px minmax(0, 1fr); }
+  #nav, #nav.open { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); align-self: start;
+    max-height: calc(100vh - 100px); overflow-y: auto; background: transparent; border: 0; padding: 0; }
+  #navToggle { display: none; }
+}
+.rail-part { margin-bottom: 18px; }
+.rail-part p { margin: 0 0 6px 10px; font: 700 11px/1.3 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.rail-part ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rail-part a { display: grid; grid-template-columns: 24px minmax(0, 1fr) 12px; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
+  text-decoration: none; font-size: 14px; line-height: 1.3; color: var(--ink); }
+.rail-part a:hover { background: var(--lav); }
+.rail-part a[aria-current="page"] { background: var(--band); color: var(--band-ink); }
+.rail-part a .n { font: 700 12px/1 var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rail-part a[aria-current="page"] .n { color: var(--gold-bright); }
+.dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--line); }
+.dot[data-s="started"] { border-color: var(--gold-bright); background: linear-gradient(90deg, var(--gold-bright) 50%, transparent 50%); }
+.dot[data-s="complete"] { border-color: var(--ok); background: var(--ok); }
+.dot[data-s="locked"] { border-style: dashed; border-color: var(--muted); }
+.chip[data-s="locked"] { border-style: dashed; }
+.buy { margin: 34px 0 0; padding: clamp(20px, 4vw, 30px); border-radius: 16px; background: var(--band); color: var(--band-ink); }
+.buy-k { margin: 0 0 6px; font: 700 12px/1.3 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-bright); }
+.buy h2 { margin: 0 0 12px; font: 900 clamp(22px, 4vw, 30px)/1.1 var(--display); text-transform: uppercase; }
+.buy p { color: var(--band-muted); max-width: 62ch; }
+.buy ul { margin: 0 0 6px; padding-left: 20px; display: grid; gap: 6px; color: var(--band-muted); }
+.buy .btn-line { color: var(--band-ink); }
+
+main { min-width: 0; }
+.col { max-width: 760px; }
+
+/* home */
+.hero { background: var(--band); color: var(--band-ink); border-radius: 18px; padding: clamp(22px, 5vw, 44px); display: grid; gap: 16px; }
+.hero small { font: 600 11.5px/1.3 var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-bright); }
+.hero h1 { margin: 0; font: 900 clamp(34px, 7vw, 60px)/0.98 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.hero h1 em { display: block; font-style: normal; color: var(--gold-bright); font-size: 0.48em; letter-spacing: 0.04em; margin-top: 10px; }
+.hero p { margin: 0; color: var(--band-muted); max-width: 62ch; }
+.hero-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn-gold { font: 700 15px/1 var(--body); background: var(--gold-bright); color: var(--on-gold); border: 0; border-radius: 999px; padding: 14px 22px; text-decoration: none; cursor: pointer; }
+.btn-gold:hover { filter: brightness(1.06); }
+.btn-line { font: 600 14px/1 var(--body); background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 999px; padding: 12px 18px; text-decoration: none; cursor: pointer; }
+.stats { display: flex; flex-wrap: wrap; gap: 14px 28px; font-variant-numeric: tabular-nums; }
+.stats div { display: grid; gap: 2px; }
+.stats b { font: 800 26px/1 var(--display); color: var(--band-ink); }
+.stats span { font-size: 12.5px; color: var(--band-muted); }
+.namefield { display: grid; gap: 6px; max-width: 360px; }
+.namefield label { font-size: 13px; color: var(--band-muted); }
+.namefield input { font: 500 15px/1.2 var(--body); padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: var(--band-ink); }
+.namefield input::placeholder { color: var(--band-muted); }
+
+.shape { margin: 34px 0 10px; }
+.shape h2, .parts > h2 { font: 800 22px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; margin: 0 0 14px; }
+.shape ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .shape ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.shape li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+.shape li b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+.parts { margin-top: 30px; display: grid; gap: 26px; }
+.part-card h3 { margin: 0 0 2px; font: 800 16px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.part-card h3 span { color: var(--gold); margin-right: 8px; }
+.part-card > p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; }
+.lesson-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lesson-list a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; text-decoration: none; }
+.lesson-list a:hover { border-color: var(--gold-bright); }
+.lesson-list .num { font: 800 18px/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.lesson-list .t { font-weight: 600; }
+.lesson-list .s { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.chip { font: 700 11px/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 6px 9px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+.chip[data-s="complete"] { background: var(--ok-bg); border-color: transparent; color: var(--ok); }
+.chip[data-s="started"] { background: var(--check-bg); border-color: transparent; color: var(--check-ink); }
+.chip.free { background: var(--gold-bright); border-color: transparent; color: var(--on-gold); }
+@media (max-width: 520px) { .lesson-list a { grid-template-columns: 26px minmax(0, 1fr); } .lesson-list .chip { grid-column: 2; justify-self: start; } }
+
+/* lesson */
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 700 12px/1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+.lesson h1 { margin: 10px 0 8px; font: 900 clamp(28px, 5.4vw, 44px)/1.04 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.lesson h1 span { color: var(--gold); }
+.summary { font-size: 18px; line-height: 1.55; color: var(--muted); margin: 0 0 18px; max-width: 62ch; }
+.outcomes { background: var(--lav); border: 1px solid var(--lav-line); border-radius: 14px; padding: 16px 18px; margin: 0 0 30px; }
+.outcomes p { margin: 0 0 8px; font: 700 12px/1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.outcomes ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.outcomes li { padding-left: 26px; position: relative; }
+.outcomes li::before { content: ""; position: absolute; left: 2px; top: 0.45em; width: 12px; height: 7px; border-left: 2.5px solid var(--gold); border-bottom: 2.5px solid var(--gold); transform: rotate(-45deg); }
+.sec { margin: 0 0 34px; }
+.sec > h2 { font: 800 20px/1.25 var(--display); text-transform: uppercase; letter-spacing: 0.03em; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.sec > h2 small { font: 700 12px/1 var(--body); color: var(--gold); letter-spacing: 0.1em; }
+.prose { max-width: 66ch; }
+.prose p { margin: 0 0 12px; }
+.prose ul, .prose ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0 0 34px; }
+@media (min-width: 760px) { .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.card { border-radius: 14px; padding: 18px 20px; border: 2px solid; min-width: 0; }
+.card h2 { margin: 0 0 8px; font: 800 15px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; }
+.card p, .card li { font-size: 15px; }
+.card p { margin: 0 0 10px; }
+.card ol, .card ul { padding-left: 20px; margin: 0 0 10px; display: grid; gap: 6px; }
+.card > :last-child { margin-bottom: 0; }
+.trap { background: var(--trap-bg); border-color: var(--trap-line); }
+.trap h2 { color: var(--trap-ink); }
+.check { background: var(--check-bg); border-color: var(--check-line); }
+.check h2 { color: var(--check-ink); }
+
+.ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tick { display: grid; grid-template-columns: 22px 22px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.tick:hover { border-color: var(--gold-bright); }
+.tick input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ok); cursor: pointer; }
+.tick .k { font: 800 15px/1.5 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.ticks.plain .tick { grid-template-columns: 22px minmax(0, 1fr); }
+.tick:has(input:checked) .txt { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--ok); }
+
+.prompt { background: var(--lav); border: 1px solid var(--lav-line); border-left: 5px solid var(--gold-bright); border-radius: 12px; padding: 14px 16px 16px; margin: 0 0 34px; }
+.prompt-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.prompt-head b { font: 800 12.5px/1.3 var(--body); letter-spacing: 0.1em; text-transform: uppercase; }
+.prompt pre { margin: 0; font: 400 13.5px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy { font: 700 13px/1 var(--body); background: var(--band); color: var(--band-ink); border: 0; border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+.copy[data-done] { background: var(--ok); color: var(--surface); }
+
+.proof { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.proof li { padding: 12px 14px 12px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ok); overflow-wrap: anywhere; }
+
+.wb { border-top: 3px solid var(--gold-bright); padding-top: 26px; }
+.wb > h2 { font: 900 26px/1.1 var(--display); text-transform: uppercase; margin: 0 0 4px; }
+.wb > p.lead { margin: 0 0 6px; color: var(--muted); }
+.wb h3 { font: 700 13px/1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin: 26px 0 12px; }
+.q { display: grid; gap: 8px; margin-bottom: 18px; }
+.q label { font-weight: 600; }
+.q textarea { width: 100%; min-height: 110px; resize: vertical; font: 400 15px/1.55 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.q textarea:focus { border-color: var(--gold-bright); }
+.saved { font-size: 12.5px; color: var(--muted); min-height: 1em; }
+fieldset.quiz { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 16px; margin: 0 0 14px; background: var(--surface); min-width: 0; }
+fieldset.quiz legend { font-weight: 700; padding: 0 6px; max-width: 100%; white-space: normal; }
+.opt { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 10px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; margin-top: 6px; }
+.opt:hover { background: var(--lav); }
+.opt input { margin: 4px 0 0; width: 18px; height: 18px; accent-color: var(--band); cursor: pointer; }
+.opt[data-res="right"] { background: var(--ok-bg); border-color: var(--ok); }
+.opt[data-res="wrong"] { background: var(--no-bg); border-color: var(--no); }
+.why { grid-column: 2; font-size: 14px; }
+.opt[data-res="right"] .why { color: var(--ok); }
+.opt[data-res="wrong"] .why { color: var(--no); }
+.why b { margin-right: 4px; }
+.status { margin-top: 18px; padding: 14px 16px; border-radius: 12px; font-weight: 600; background: var(--lav); }
+.status[data-s="complete"] { background: var(--ok-bg); color: var(--ok); }
+
+.pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 40px; }
+.pager a { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; background: var(--surface); min-width: 0; }
+.pager a:hover { border-color: var(--gold-bright); }
+.pager small { font: 700 11px/1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* answers */
+.answers h1 { font: 900 clamp(28px, 5vw, 40px)/1.05 var(--display); text-transform: uppercase; margin: 0 0 8px; }
+.answers > p { color: var(--muted); max-width: 62ch; }
+.answers h3 { font: 700 13px/1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin: 30px 0 10px; }
+.ans-l { margin: 18px 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.ans-l h2 { margin: 0 0 8px; font: 800 16px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.ans-l dl { margin: 0; display: grid; gap: 10px; }
+.ans-l dt { font-weight: 600; }
+.ans-l dd { margin: 2px 0 0; white-space: pre-wrap; color: var(--muted); }
+.export { width: 100%; min-height: 220px; font: 400 13px/1.55 var(--mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+.danger { font: 600 14px/1 var(--body); background: transparent; color: var(--no); border: 1px solid var(--no); border-radius: 999px; padding: 11px 16px; cursor: pointer; }
+.confirm { padding: 14px 16px; border-radius: 12px; background: var(--no-bg); border: 1px solid var(--no); }
+.confirm p { margin: 0 0 6px; }
+
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+footer a { color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<!-- Built by autonomous-studio-course/extended/build_course.py. Edit the lesson Markdown, not this file. -->
+
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#start"><small>Quantum Melanin Media · Workbook</small><b>The Autonomous Studio</b></a>
+    <div class="meter" aria-label="Course progress"><div class="meter-bar"><i id="meterFill"></i></div><span id="meterText">0 / 19</span></div>
+    <a class="btn" href="#answers">My answers</a>
+    <button id="navToggle" type="button" aria-expanded="false" aria-controls="nav">Lessons</button>
+  </div>
+</header>
+
+<div class="frame">
+  <nav id="nav" aria-label="Lessons"></nav>
+  <main id="main"></main>
+</div>
+
+<script type="application/json" id="course-data">{"parts": {"I": {"name": "Set up your crew", "intro": "Install the crew, learn to talk to it, and make every lesson stick."}, "II": {"name": "Proof", "intro": "Done means the running thing shows it. Here's how to check, every time."}, "III": {"name": "Make", "intro": "Video, music and books: the production lines and the traps inside each one."}, "IV": {"name": "Apps that think", "intro": "Ship apps and games, build on AI models, read the web, route the asks, and give Claude a coworker."}, "V": {"name": "Money, reach and keys", "intro": "Charge correctly, get seen, and keep the decisions that are yours."}}, "lessons": [{"n": 1, "part": "I", "title": "Install your crew", "tag": "FREE", "time": 40, "summary": "Put Claude Code in your terminal, add the Everything Claude Code toolkit, and prove it works by having your crew make your Lesson 2 key.", "outcomes": ["Install Claude Code on Windows, Mac or Linux and sign it in.", "Add the Everything Claude Code (ECC) toolkit so your crew starts with agents, skills and rules.", "Prove the install worked the right way: by asking the crew to do a real job, not by reading a success message."], "idea": "<p>Everything in this course runs through one program: <strong>Claude Code<\/strong>, an AI that works inside your terminal. A chatbot tells you what to do. Claude Code opens the files, runs the commands, drives a browser and comes back with proof.<\/p>\n<p>The install is the first lesson because it is the first place most people get stuck, and because it teaches the habit the whole course is built on. You don't trust the message that says \"installed.\" You give the crew a real job and look at what comes back.<\/p>", "trap": "<p>You'll paste an install command, see a green \"success\" line, and move on. Then the next day <code>claude<\/code> isn't found, because the install went into a folder your terminal doesn't look in, or you opened an old window that never picked up the change.<\/p>\n<p>A success message is the installer talking about itself. It is not proof that <em>your<\/em> terminal can run <em>your<\/em> crew.<\/p>", "check": "<p>Close the terminal. Open a brand-new one. Run <code>claude --version<\/code>. Then start a session and give it a real job (the key below). If it can fetch a web page, follow the instructions on it and hand you the right key, the install is real.<\/p>", "steps": ["Open the free Lesson 1 page (quantummelaninmedia.com/course/lesson-1/) and copy the install command for your system with the copy button.", "Paste it into your terminal (PowerShell on Windows, Terminal on Mac) and let it finish.", "Close that window. Open a new one and run <code>claude --version<\/code>. Write the version number in your workbook.", "Run <code>claude<\/code>, sign in when it asks, and say yes to trusting your folder.", "Install Everything Claude Code with the command on the lesson page, then restart Claude Code.", "Ask your crew for your Lesson 2 key (prompt below). Type the key into the unlock box on the lesson page."], "prompts": [{"title": "Paste this into Claude (use your own email)", "body": "get my Lesson 2 key from quantummelaninmedia.com/course/key for the email you@example.com"}], "proof": ["The Lesson 1 video walks the whole install on screen: youtu.be/8KxP3kCDM2M", "The unlock is a real job: the crew reads the key page, runs the math itself and checks it with a second tool before it answers.", "Every lesson in this course was built by the same crew you just installed."], "reflect": ["What version number did <code>claude --version<\/code> print in your NEW terminal window?", "Did anything fail on the way? Write the exact error line, then what fixed it. (This is your first piece of crew memory.)"], "quiz": [{"q": "The installer printed \"success.\" What actually proves the install worked?", "options": [{"text": "The green success line", "right": false, "why": "That's the installer describing itself. It can be true while your terminal still can't find `claude`."}, {"text": "A new terminal window runs `claude` and the crew finishes a real job", "right": true, "why": "Right. A fresh window proves the path is set, and a real job proves the crew can work."}, {"text": "The file exists in your Downloads folder", "right": false, "why": "A downloaded file proves a download, nothing else."}]}], "done": ["<code>claude --version<\/code> works in a NEW terminal window", "Claude Code is signed in and trusts your working folder", "Everything Claude Code is installed", "Your crew produced your Lesson 2 key and the page accepted it"]}, {"n": 2, "part": "I", "title": "One terminal, whole studio", "tag": "", "time": 45, "summary": "How to talk to your crew so it does what you meant: outcomes over steps, a separate go-live word, director's notes, and keeping the keys.", "outcomes": ["Give your crew an outcome to hit instead of a list of steps.", "Keep \"build it\" and \"make it live\" as two separate words you control.", "Give notes like a director so each round gets closer instead of starting over."], "idea": "<p>One session is one long conversation. Keep three parts of it in your head:<\/p>\n<ol>\n<li><strong>Your words.<\/strong> The ask, the notes, and the go-live.<\/li>\n<li><strong>The crew's hands.<\/strong> Files, the terminal, a browser. This is where the work happens.<\/li>\n<li><strong>The crew's notes.<\/strong> The rules you've taught it, saved so the next session starts smart (Lesson 3).<\/li>\n<\/ol>\n<p>The course waitlist page you may have found us on was built in about 40 minutes from three sentences: what it's for, who it's for, and \"push it live and add the home page card.\" Nobody typed a step-by-step plan. The crew planned the steps; the owner kept the decisions.<\/p>\n<p><strong>Five habits that make this work:<\/strong><\/p>\n<ul>\n<li><strong>Ask for the outcome, not the steps.<\/strong> \"A page where people can join the waitlist, and I get the email\" beats ten instructions about HTML.<\/li>\n<li><strong>Keep a separate go-live word.<\/strong> \"Build it\" and \"push it live\" are different sentences. Nothing reaches the public on the first one.<\/li>\n<li><strong>Give director's notes.<\/strong> Say what you saw and what you want instead: \"the button is hard to see on my phone, make it gold and bigger.\"<\/li>\n<li><strong>Teach it once.<\/strong> When you correct the crew, tell it to save the rule (Lesson 3), so you never give the same note twice.<\/li>\n<li><strong>Keep the keys.<\/strong> Money, passwords and the go-live stay with you (Lesson 19).<\/li>\n<\/ul>", "trap": "<p>You'll build a signup form, click it, and see \"Thanks, you're on the list!\" Everyone is happy. Nothing was sent. The thank-you message was written to show up when the button is clicked, not when the email service says yes.<\/p>\n<p>A screen that says \"done\" is a promise. The inbox is the proof.<\/p>", "check": "<p>Ask the crew to show the thank-you ONLY when the email service answers success, and to show an error otherwise. Then do a real signup and find the email in your inbox. Also test the negative: turn off the network (or ask the crew to fake a failure) and confirm the page shows an error instead of \"thanks.\"<\/p>", "steps": ["Pick one small real thing for your business: a waitlist, a contact form or a one-page offer.", "Tell the crew the outcome in two or three sentences: what it is for, who it's for, what \"working\" means.", "Let it build. Don't touch the files. Read what it says it did.", "Give one round of director's notes from what you SEE (on your phone too).", "Do the real test: one real signup, then find it in your inbox. Then the negative test.", "Only after both pass, give your go-live word."], "prompts": [{"title": "Paste this into Claude (edit the brackets)", "body": "I want a one-page [waitlist] for [what it is]. People type their email and I get it in my inbox.\n\"Working\" means: a real signup reaches my inbox, and if sending fails the page shows an error, never a thank-you.\nBuild it and show me locally. Don't put anything live until I say \"push it live\"."}], "proof": ["quantummelaninmedia.com/course/ is the page from this lesson. Its \"you're on the list\" only shows when the email service answers success; a refused or failed send shows an error. It was tested with faked failures before it went live.", "The first real signup was found in the inbox, with every field, before anyone called it done."], "reflect": ["Write your outcome sentence(s) for one real job in your business.", "What will you see, with your own eyes, that proves it worked? Where will you look?", "What's your go-live word? Write it down and tell your crew."], "quiz": [{"q": "Your crew built a form and it says \"Thanks!\" when you click. What's the real test?", "options": [{"text": "Click it again on your phone", "right": false, "why": "Same screen, same promise. It still doesn't prove anything was sent."}, {"text": "Find the submission in your inbox, then make sending fail and confirm the page shows an error", "right": true, "why": "Right. The proof lives where the message lands, and the negative test proves the \"thanks\" can't lie."}, {"text": "Ask the crew if it works", "right": false, "why": "The crew will say yes. Ask it for proof instead."}]}, {"q": "Why keep \"build it\" and \"push it live\" as separate words?", "options": [{"text": "To make the session faster", "right": false, "why": "It's slower by one sentence, and that sentence protects you."}, {"text": "So nothing reaches the public until you've looked at it", "right": true, "why": "Right. Building is cheap and private. Going live is a decision, and it stays yours."}, {"text": "Because the crew can't deploy", "right": false, "why": "It can, which is exactly why the word matters."}]}], "done": ["I wrote an outcome (not steps) for a real job", "I gave at least one round of director's notes from what I saw", "I proved it with a real result AND a negative test", "I used a separate go-live word"], "gate": "lesson2"}, {"n": 3, "part": "I", "title": "Memory that compounds", "tag": "", "time": 45, "summary": "Make every correction stick: an index the crew reads each session, one note per fact, the reason written next to the rule, and a check before trusting an old note.", "outcomes": ["Set up crew memory as an index plus one small note per fact.", "Write corrections as rules WITH the reason, so the crew applies them in new situations.", "Treat old notes as leads to check, not facts to repeat."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 4, "part": "I", "title": "Skills: teach it once", "tag": "", "time": 50, "summary": "Turn a job you'll repeat into a skill: built from a finished result, one job each, with its own check, and updated after every run.", "outcomes": ["Know when a job deserves a skill (it will repeat, and it has a right answer you can check).", "Build a skill from a finished, approved result instead of from a wish.", "Give every skill its own check, so it can tell you when it failed."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 5, "part": "II", "title": "Proof before \"done\"", "tag": "", "time": 50, "summary": "Ask the running system, not the report. A deploy, a fix or a feature is done when the live thing shows it, checked with one request and a negative test.", "outcomes": ["Prove a deploy by asking the live site what it is running.", "Check the thing a customer actually gets: the live page, the rendered file, the real database row.", "Make \"done\" mean the same thing every time, for you and for the crew."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 6, "part": "II", "title": "Reviews that work", "tag": "", "time": 55, "summary": "Split reviewers by lens, demand evidence for every finding, verify each one yourself, write the test first and watch it fail, and merge only what was tested.", "outcomes": ["Run several focused reviewers at once instead of one vague one.", "Throw out findings that don't come with a file, a line and evidence, and verify the rest yourself.", "Write the test first, watch it fail, and only then fix."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 7, "part": "II", "title": "Invisible bugs", "tag": "", "time": 40, "summary": "Some bugs can't be seen on screen: control characters, wrong line endings, quotes the shell ate. Catch them with checks that read the bytes, not the display.", "outcomes": ["Recognize the bugs your screen hides from you.", "Add a cheap test that refuses invisible characters in your code.", "Make the crew check the actual bytes when a \"correct-looking\" line won't work."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 8, "part": "III", "title": "The video line", "tag": "", "time": 55, "summary": "Make AI video from the terminal like a production line: one clip first, a fixed fallback order, a spend cap, every file saved, and a pre-show check before anyone sees it.", "outcomes": ["Run video generation from the terminal through one gateway with a spend cap.", "Use a fixed lane order with one fallback, never a retry loop.", "Test one clip, review it, then scale, and save every file the moment it exists."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 9, "part": "III", "title": "Music and sound", "tag": "", "time": 50, "summary": "Beds, beats and mixes that hold up: real audio over synth sketches, the ear as the final check, rigid drums under lush sound, and one rendered soundtrack instead of a fragile mix.", "outcomes": ["Choose real audio sources for music and know when a quick synth sketch is only a sketch.", "Use measurement to support your ear, never replace it.", "Render a video's soundtrack as one file, so nothing drops out on export."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 10, "part": "III", "title": "Books and KAREN", "tag": "", "time": 60, "summary": "Publish books without shipping the wrong file, fix manuscripts without wrecking the author's rhythm, and build an AI that quotes your books only when the words are really there.", "outcomes": ["Know exactly which file is live for EACH format of a book before you change anything.", "Use a manuscript fixer safely: scan first, diff before applying, and protect the author's deliberate beats.", "Make an AI that answers from your books quote only what the book actually says."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 11, "part": "IV", "title": "Shipping apps and games", "tag": "", "time": 55, "summary": "Ship like a studio: every change on its own branch, a gate that must pass before the push, CI you actually wait for, and a go-live word that stays yours.", "outcomes": ["Keep each change on its own branch (or worktree) so work in progress never collides.", "Chain the gate and the push so a failing gate can never ship.", "Wait for the real checks, then go live only on your word."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 12, "part": "IV", "title": "AI model lanes are a supply chain", "tag": "", "time": 55, "summary": "Every AI feature depends on a model provider that can be busy, slow, empty or suddenly billed. Plan lanes, one bounded retry, time limits, honest messages and a meter.", "outcomes": ["Map which model and provider each AI feature in your app depends on.", "Add one bounded retry for \"busy,\" a time limit for \"silent,\" and never pay twice.", "Show users a plain reason when the model fails, and give back what they spent."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 13, "part": "IV", "title": "Apps that read the web", "tag": "", "time": 50, "summary": "Let your app read web pages safely: fetch with guards, render JavaScript-built pages somewhere else, never send secrets to a third party, cap the reads, and treat every page as untrusted.", "outcomes": ["Understand why many pages come back empty to a simple fetch.", "Read JavaScript-built pages without running strangers' code on your own server.", "Put guards on every fetch: addresses, size, time, secrets and rate."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 14, "part": "IV", "title": "Routing an AI app with several lanes", "tag": "", "time": 50, "summary": "When one chat box can trigger cheap answers or expensive builds, the router is the product. Weigh false yeses against false noes, read the ask in order, and test with real phrasings.", "outcomes": ["See the cost of each routing mistake: a false yes spends money, a false no gives a weak answer.", "Write routing rules that read the ask the way a person does.", "Prove the router with a big set of real phrasings before shipping."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 15, "part": "IV", "title": "Build your own coworker", "tag": "", "time": 55, "summary": "Give Claude a teammate: your own terminal agent and AI app, with guards that teach instead of fail, honest exit codes, and money and pushes that always wait for you.", "outcomes": ["Understand what makes a terminal agent a good coworker for Claude (and for you).", "Guard the commands that fail on your system, with the fix written into the refusal.", "Keep money and pushes behind a yes/no that lives in code, not in a prompt."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 16, "part": "V", "title": "Money logic that can't leak", "tag": "", "time": 55, "summary": "Allowances, refills and plans: give each counter its own clock, change the database before the code that reads it, keep a backup and a written rollback, and make every charge one atomic step.", "outcomes": ["Design usage limits that refill when they should, and charge exactly once.", "Change a live database safely: look first, back up, change, verify, with a rollback ready.", "Make sure every plan you advertise can be bought, and everything you sell gets used."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 17, "part": "V", "title": "Payments that can't double-charge", "tag": "", "time": 55, "summary": "Payment webhooks arrive late, twice and out of order. Verify the signature, grant the new plan before ending the old one, let a late old event end only itself, and never test at real prices.", "outcomes": ["Handle payment events safely when they arrive late, twice, or in the wrong order.", "Upgrade and downgrade customers without leaving them on two plans, or none.", "Test every payment path without charging a real card."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 18, "part": "V", "title": "Getting it seen", "tag": "", "time": 45, "summary": "Building isn't the job; being found is. Decide the number that means it worked, post where the link actually works, space your drops, and measure what came back.", "outcomes": ["Set a clear signal before you post: what number, by when, means it worked.", "Post so the call to action actually works on each platform.", "Measure what came back and change the next post from it."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}, {"n": 19, "part": "V", "title": "You hold the keys", "tag": "", "time": 45, "summary": "Autonomous doesn't mean unattended. The crew builds, makes and ships; you keep the money, the passwords and the go-live, enforced by switches, caps and code.", "outcomes": ["Draw the line between what the crew does alone and what waits for you.", "Roll out risky features with an off / owner-only / on switch.", "Keep secrets out of chats, notes and code, for good."], "teaser": true, "steps": [], "prompts": [], "proof": [], "reflect": [], "quiz": [], "done": []}], "edition": {"kind": "sample", "buyUrl": "https://quantummelaninmedia.gumroad.com/l/autonomous-studio", "price": "$39", "unlockStore": "qmm-course-lesson-2", "unlockUrl": "/course/lesson-1/", "fullQuiz": 37, "guidePages": 70}}</script>
+<script>
+(function () {
+  "use strict";
+  const DATA = JSON.parse(document.getElementById("course-data").textContent);
+  const LESSONS = DATA.lessons;
+  const PARTS = DATA.parts;
+  // Edition: "full" (the paid workbook) or "sample" (the free website copy: Lessons 1-2, the rest as previews)
+  const ED = DATA.edition || { kind: "full" };
+  const SAMPLE = ED.kind === "sample";
+  const OPEN = LESSONS.filter((l) => !l.teaser);
+  function lesson2Unlocked() {
+    try { return window.localStorage.getItem(ED.unlockStore) === "1"; } catch (err) { return false; }
+  }
+  const isGated = (l) => !!l.gate && !lesson2Unlocked();
+  const KEY = "qmm-autonomous-studio-workbook-v1";
+  const EMPTY = Object.freeze({ name: "", reflect: {}, steps: {}, quiz: {}, done: {} });
+  const main = document.getElementById("main");
+  const nav = document.getElementById("nav");
+  const navToggle = document.getElementById("navToggle");
+
+  let state = loadState();
+  let saveTimer = null;
+
+  function loadState() {
+    try {
+      const raw = window.localStorage.getItem(KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === "object") return { ...EMPTY, ...parsed };
+    } catch (err) {
+      /* storage blocked (private window, preview): the workbook still works for this visit */
+    }
+    return { ...EMPTY };
+  }
+  function saveState() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { window.localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch (err) { /* storage blocked: answers stay on screen for this visit only */ }
+    }, 250);
+  }
+  function setIn(group, key, value) {
+    state = { ...state, [group]: { ...state[group], [key]: value } };
+    saveState();
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const plain = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent || ""; };
+  const key = (l, i) => l.n + "-" + i;
+
+  function doneCount(l) { return l.done.filter((_, i) => state.done[key(l, i)]).length; }
+  function lessonStatus(l) {
+    if (l.teaser) return "locked";
+    if (doneCount(l) === l.done.length) return "complete";
+    const prefix = l.n + "-";
+    const touched = ["reflect", "steps", "quiz", "done"].some((g) =>
+      Object.keys(state[g]).some((k) => k.indexOf(prefix) === 0 && state[g][k] !== "" && state[g][k] !== false));
+    return touched ? "started" : "new";
+  }
+  const STATUS_LABEL = { complete: "Done", started: "In progress", new: "Not started", locked: "Full course" };
+  function quizRight() {
+    let right = 0;
+    LESSONS.forEach((l) => l.quiz.forEach((q, i) => {
+      const pick = state.quiz[key(l, i)];
+      if (pick !== undefined && q.options[pick] && q.options[pick].right) right += 1;
+    }));
+    return right;
+  }
+  const QUIZ_TOTAL = OPEN.reduce((n, l) => n + l.quiz.length, 0);
+  function completeCount() { return OPEN.filter((l) => lessonStatus(l) === "complete").length; }
+  function nextLesson() { return OPEN.find((l) => lessonStatus(l) !== "complete") || OPEN[OPEN.length - 1]; }
+
+  function updateMeter() {
+    const done = completeCount();
+    document.getElementById("meterFill").style.width = (100 * done / OPEN.length) + "%";
+    document.getElementById("meterText").textContent = done + " / " + OPEN.length + (SAMPLE ? " free lessons done" : " done");
+  }
+
+  function buyPanel(lead) {
+    return '<section class="buy"><p class="buy-k">The full course · ' + esc(ED.price) + ' founding price</p>' +
+      '<h2>' + lead + '</h2>' +
+      '<ul><li>All ' + LESSONS.length + ' lessons: every trap, check, step-by-step job, prompt and proof</li>' +
+        '<li>The full clickable workbook: ' + ED.fullQuiz + ' quick checks, every "done when" list, your answers saved as you go</li>' +
+        '<li>The ' + (ED.guidePages ? ED.guidePages + '-page ' : '') + 'course guide PDF with the answer key</li></ul>' +
+      '<div class="row"><a class="btn-gold" href="' + esc(ED.buyUrl) + '" target="_blank" rel="noopener">Get the full course · ' + esc(ED.price) + '</a>' +
+      '<a class="btn-line" href="#lesson-1">Start the free lessons</a></div></section>';
+  }
+
+  function renderNav(current) {
+    nav.innerHTML = Object.keys(PARTS).map((p) => {
+      const items = LESSONS.filter((l) => l.part === p).map((l) => {
+        const s = lessonStatus(l);
+        return '<li><a href="#lesson-' + l.n + '"' + (l.n === current ? ' aria-current="page"' : "") + '>' +
+          '<span class="n">' + l.n + '</span><span>' + esc(l.title) + '</span>' +
+          '<span class="dot" data-s="' + s + '" title="' + STATUS_LABEL[s] + '"></span></a></li>';
+      }).join("");
+      return '<div class="rail-part"><p>Part ' + p + ' · ' + esc(PARTS[p].name) + '</p><ol>' + items + '</ol></div>';
+    }).join("");
+  }
+
+  function lessonCard(l) {
+    const s = lessonStatus(l);
+    const free = s === "new" && (l.tag === "FREE" || (SAMPLE && !l.teaser));
+    const chip = free ? '<span class="chip free">Free</span>' : '<span class="chip" data-s="' + s + '">' + STATUS_LABEL[s] + '</span>';
+    return '<li><a href="#lesson-' + l.n + '"><span class="num">' + l.n + '</span><span><span class="t">' + esc(l.title) +
+      '</span><span class="s">' + esc(l.summary) + ' · ' + l.time + ' min</span></span>' + chip + '</a></li>';
+  }
+
+  function footer() {
+    return '<footer><span>The Autonomous Studio · Course Workbook v1.0</span><span>Quantum Melanin Media</span>' +
+      '<a href="https://quantummelaninmedia.com/course/" target="_blank" rel="noopener">quantummelaninmedia.com/course</a>' +
+      (SAMPLE ? '<a href="' + esc(ED.buyUrl) + '" target="_blank" rel="noopener">Get the full course</a>' : "") + '</footer>';
+  }
+
+  function showHome() {
+    const next = nextLesson();
+    const done = completeCount();
+    const startWord = done === 0 && lessonStatus(OPEN[0]) === "new" ? "Start Lesson 1" : "Continue: Lesson " + next.n;
+    const minutes = LESSONS.reduce((n, l) => n + l.time, 0);
+    const intro = SAMPLE
+      ? 'Lessons 1 and 2 are free, right here. Install your AI crew, then learn to run your studio from one terminal. The full course has all ' + LESSONS.length + ' lessons: each one a trap we know, the check that beats it, and a real job to do with your crew.'
+      : LESSONS.length + ' lessons. Each one is a trap we know, the check that beats it, and a real job to do with your crew today. Type your answers, take the quick checks, and tick off "done when." Your work saves in this browser.';
+    main.innerHTML =
+      '<section class="hero">' +
+        '<small>Quantum Melanin Media · ' + (SAMPLE ? 'Free sample workbook' : 'Course Workbook v1.0') + '</small>' +
+        '<h1>The Autonomous Studio<em>Run a media company with an AI crew</em></h1>' +
+        '<p>' + intro + '</p>' +
+        '<div class="stats"><div><b>' + done + '/' + OPEN.length + '</b><span>' + (SAMPLE ? 'free lessons done' : 'lessons done') + '</span></div>' +
+          '<div><b>' + quizRight() + '/' + QUIZ_TOTAL + '</b><span>quick checks right</span></div>' +
+          '<div><b>~' + Math.round(minutes / 60) + ' h</b><span>' + (SAMPLE ? 'in the full course' : 'of hands-on work') + '</span></div></div>' +
+        '<div class="namefield"><label for="studentName">Your name (it goes on your answers)</label>' +
+          '<input id="studentName" type="text" autocomplete="name" maxlength="80" placeholder="Your name"></div>' +
+        '<div class="hero-row"><a class="btn-gold" href="#lesson-' + next.n + '">' + startWord + '</a>' +
+          (SAMPLE ? '<a class="btn-line" href="' + esc(ED.buyUrl) + '" target="_blank" rel="noopener">Get the full course · ' + esc(ED.price) + '</a>'
+                  : '<a class="btn-line" href="#answers">My answers</a>') + '</div>' +
+      '</section>' +
+      '<section class="shape"><h2>How every lesson works</h2><ol>' +
+        '<li><b>The big idea</b>The concept in plain words.</li>' +
+        '<li><b>The trap</b>The mistake that looks like success.</li>' +
+        '<li><b>The check</b>The exact test that catches it.</li>' +
+        '<li><b>Do it</b>A real job, step by step, with a prompt to paste.</li>' +
+        '<li><b>Proof</b>Where it runs for real in our studio.</li>' +
+        '<li><b>Workbook</b>Your answers, a quick check, and "done when."</li>' +
+      '</ol></section>' +
+      '<section class="parts"><h2>The lessons</h2>' + Object.keys(PARTS).map((p) =>
+        '<div class="part-card"><h3><span>Part ' + p + '</span>' + esc(PARTS[p].name) + '</h3><p>' + esc(PARTS[p].intro) + '</p>' +
+        '<ol class="lesson-list">' + LESSONS.filter((l) => l.part === p).map(lessonCard).join("") + '</ol></div>').join("") +
+      '</section>' + (SAMPLE ? buyPanel("Ready for the other 17 lessons?") : "") + footer();
+    const nameInput = document.getElementById("studentName");
+    nameInput.value = state.name || "";
+    nameInput.addEventListener("input", function () { state = { ...state, name: nameInput.value }; saveState(); });
+    renderNav(0);
+  }
+
+  function tick(l, group, i, html, numbered) {
+    return '<li><label class="tick"><input type="checkbox" id="' + group + '-' + key(l, i) + '" data-g="' + group + '" data-k="' + key(l, i) + '"' +
+      (state[group][key(l, i)] ? " checked" : "") + '>' + (numbered ? '<span class="k">' + (i + 1) + '</span>' : "") +
+      '<span class="txt">' + html + '</span></label></li>';
+  }
+
+  function lessonBody(l) {
+    return '<div class="eyebrow"><span>Part ' + l.part + ' · ' + esc(PARTS[l.part].name) + '</span><span>·</span><span>about ' + l.time + ' min</span>' +
+        (l.tag === "FREE" ? '<span class="chip free">Free</span>' : "") + '</div>' +
+      '<h1><span>Lesson ' + l.n + ' ·</span> ' + esc(l.title) + '</h1>' +
+      '<p class="summary">' + esc(l.summary) + '</p>' +
+      '<div class="outcomes"><p>You\'ll be able to</p><ul>' + l.outcomes.map((o) => '<li>' + o + '</li>').join("") + '</ul></div>' +
+      '<section class="sec"><h2>The big idea</h2><div class="prose">' + l.idea + '</div></section>' +
+      '<div class="pair"><section class="card trap"><h2>The trap</h2>' + l.trap + '</section>' +
+        '<section class="card check"><h2>The check</h2>' + l.check + '</section></div>' +
+      '<section class="sec"><h2>Do it, step by step <small>tick as you go</small></h2><ol class="ticks">' +
+        l.steps.map((s, i) => tick(l, "steps", i, s, true)).join("") + '</ol></section>' +
+      l.prompts.map((p, i) => '<section class="prompt"><div class="prompt-head"><b>' + esc(p.title) + '</b>' +
+        '<button class="copy" type="button" data-copy="p' + i + '" data-label="Copy prompt">Copy prompt</button></div><pre id="p' + i + '">' + esc(p.body) + '</pre></section>').join("") +
+      '<section class="sec"><h2>Proof from our studio</h2><ul class="proof">' + l.proof.map((p) => '<li>' + p + '</li>').join("") + '</ul></section>';
+  }
+
+  function workbookBody(l) {
+    return '<section class="wb"><h2>Workbook</h2><p class="lead">Your answers save in this browser as you type.</p>' +
+      '<h3>Think it through</h3>' + l.reflect.map((q, i) =>
+        '<div class="q"><label for="r-' + key(l, i) + '">' + q + '</label>' +
+        '<textarea id="r-' + key(l, i) + '" data-r="' + key(l, i) + '" placeholder="Type your answer"></textarea>' +
+        '<span class="saved" id="sv-' + key(l, i) + '"></span></div>').join("") +
+      '<h3>Quick check</h3>' + l.quiz.map((q, i) =>
+        '<fieldset class="quiz"><legend>' + (i + 1) + '. ' + esc(q.q) + '</legend>' + q.options.map((o, j) =>
+          '<label class="opt" id="o-' + key(l, i) + '-' + j + '"><input type="radio" id="qi-' + key(l, i) + '-' + j + '" name="q-' + key(l, i) + '" data-q="' + key(l, i) + '" value="' + j + '"' +
+          (state.quiz[key(l, i)] === j ? " checked" : "") + '><span>' + esc(o.text) + '</span><span class="why" hidden></span></label>').join("") +
+        '</fieldset>').join("") +
+      '<h3>Done when</h3><ol class="ticks plain">' + l.done.map((d, i) => tick(l, "done", i, d, false)).join("") + '</ol>' +
+      '<div class="status" id="lessonStatus" aria-live="polite"></div></section>';
+  }
+
+  function lessonHead(l) {
+    return '<div class="eyebrow"><span>Part ' + l.part + ' · ' + esc(PARTS[l.part].name) + '</span><span>·</span><span>about ' + l.time + ' min</span></div>' +
+      '<h1><span>Lesson ' + l.n + ' ·</span> ' + esc(l.title) + '</h1><p class="summary">' + esc(l.summary) + '</p>' +
+      '<div class="outcomes"><p>You\'ll be able to</p><ul>' + l.outcomes.map((o) => '<li>' + o + '</li>').join("") + '</ul></div>';
+  }
+
+  function previewBody(l) {
+    return lessonHead(l) + buyPanel("Lesson " + l.n + " is in the full course");
+  }
+
+  function gateBody(l) {
+    return lessonHead(l) +
+      '<section class="buy"><p class="buy-k">Free · unlocks with your crew</p><h2>Lesson 2 opens once your crew is installed</h2>' +
+      '<p>Do Lesson 1, ask your crew for your Lesson 2 key, and type it into the unlock box on the Lesson 1 page. Then come back here: this lesson opens in the workbook too.</p>' +
+      '<div class="row"><a class="btn-gold" href="' + esc(ED.unlockUrl) + '">Go to Lesson 1</a>' +
+      '<a class="btn-line" href="#lesson-1">Lesson 1 in the workbook</a></div></section>';
+  }
+
+  function showLesson(n) {
+    const l = LESSONS.find((x) => x.n === n);
+    if (!l) { showHome(); return; }
+    const prev = LESSONS.find((x) => x.n === n - 1);
+    const next = LESSONS.find((x) => x.n === n + 1);
+    const body = l.teaser ? previewBody(l) : isGated(l) ? gateBody(l) : lessonBody(l) + workbookBody(l);
+    main.innerHTML = '<article class="lesson col">' + body +
+      '<nav class="pager" aria-label="Next and previous lesson">' +
+        (prev ? '<a href="#lesson-' + prev.n + '"><small>Previous</small>Lesson ' + prev.n + ' · ' + esc(prev.title) + '</a>' : "") +
+        (next ? '<a class="next" href="#lesson-' + next.n + '"><small>Next</small>Lesson ' + next.n + ' · ' + esc(next.title) + '</a>'
+              : '<a class="next" href="#answers"><small>Finish</small>See all my answers</a>') +
+      '</nav>' + footer() + '</article>';
+    renderNav(l.n);
+    if (l.teaser || isGated(l)) { updateMeter(); return; }
+    l.reflect.forEach((_, i) => { document.getElementById("r-" + key(l, i)).value = state.reflect[key(l, i)] || ""; });
+    l.quiz.forEach((_, i) => { if (state.quiz[key(l, i)] !== undefined) showFeedback(l, i, state.quiz[key(l, i)]); });
+    updateLessonStatus(l);
+  }
+
+  function showFeedback(l, qi, pick) {
+    l.quiz[qi].options.forEach((o, j) => {
+      const el = document.getElementById("o-" + key(l, qi) + "-" + j);
+      const why = el.querySelector(".why");
+      if (j === pick) {
+        el.dataset.res = o.right ? "right" : "wrong";
+        why.innerHTML = "<b>" + (o.right ? "Right." : "Not quite.") + "</b>" + esc(o.why.replace(/^Right\.\s*/, ""));
+        why.hidden = false;
+      } else {
+        delete el.dataset.res;
+        why.hidden = true;
+      }
+    });
+  }
+
+  function updateLessonStatus(l) {
+    const box = document.getElementById("lessonStatus");
+    if (box) {
+      const s = lessonStatus(l);
+      box.dataset.s = s;
+      box.textContent = s === "complete"
+        ? "Lesson " + l.n + " is done. Every \"done when\" box is ticked."
+        : doneCount(l) + " of " + l.done.length + " \"done when\" boxes ticked. Tick them all to finish Lesson " + l.n + ".";
+    }
+    updateMeter();
+  }
+
+  function answersText() {
+    const lines = ["THE AUTONOMOUS STUDIO · MY WORKBOOK" + (state.name ? " · " + state.name : ""), ""];
+    LESSONS.forEach((l) => {
+      const answered = l.reflect.map((q, i) => [plain(q), (state.reflect[key(l, i)] || "").trim()]).filter((x) => x[1]);
+      const done = doneCount(l);
+      if (!answered.length && !done) return;
+      lines.push("LESSON " + l.n + " · " + l.title.toUpperCase() + " (" + done + "/" + l.done.length + " done when)");
+      answered.forEach((x) => { lines.push("Q: " + x[0]); lines.push("A: " + x[1]); lines.push(""); });
+      if (!answered.length) lines.push("");
+    });
+    return lines.join("\n").trim();
+  }
+
+  function showAnswers() {
+    const blocks = LESSONS.map((l) => {
+      const answered = l.reflect.map((q, i) => [q, (state.reflect[key(l, i)] || "").trim()]).filter((x) => x[1]);
+      if (!answered.length) return "";
+      return '<section class="ans-l"><h2><a href="#lesson-' + l.n + '">Lesson ' + l.n + ' · ' + esc(l.title) + '</a></h2><dl>' +
+        answered.map((x) => '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>').join("") + '</dl></section>';
+    }).join("");
+    main.innerHTML =
+      '<article class="answers col"><h1>My answers</h1>' +
+        '<p>Everything you\'ve written, lesson by lesson. Copy it all to keep it, paste it into a doc, or hand it to your crew as context.</p>' +
+        '<p><b>' + completeCount() + ' of ' + LESSONS.length + '</b> lessons done · <b>' + quizRight() + ' of ' + QUIZ_TOTAL + '</b> quick checks right.</p>' +
+        (blocks || '<section class="ans-l"><h2>Nothing written yet</h2><p>Open <a href="#lesson-1">Lesson 1</a> and answer the "Think it through" questions. They show up here.</p></section>') +
+        '<h3>All of it as text</h3>' +
+        '<textarea class="export" id="exportText" readonly aria-label="All my answers as text"></textarea>' +
+        '<div class="row"><button class="copy" type="button" data-copy="exportText" data-label="Copy all my answers">Copy all my answers</button></div>' +
+        '<div class="row" id="clearRow"><button class="danger" type="button" id="clearAsk">Clear my workbook</button></div>' +
+        footer() +
+      '</article>';
+    document.getElementById("exportText").value = answersText();
+    renderNav(0);
+  }
+
+  function copyFrom(id, button) {
+    const el = document.getElementById(id);
+    const text = el.tagName === "TEXTAREA" ? el.value : el.textContent;
+    const flash = (label) => {
+      button.textContent = label; button.dataset.done = "";
+      setTimeout(() => { button.textContent = button.dataset.label; delete button.dataset.done; }, 1800);
+    };
+    const selectIt = () => {
+      if (el.tagName === "TEXTAREA") { el.focus(); el.select(); }
+      else { const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+      flash("Selected: press Ctrl+C");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => flash("Copied"), selectIt);
+    else selectIt();
+  }
+
+  main.addEventListener("input", function (e) {
+    const t = e.target;
+    if (!t.dataset || !t.dataset.r) return;
+    setIn("reflect", t.dataset.r, t.value);
+    const sv = document.getElementById("sv-" + t.dataset.r);
+    if (sv) sv.textContent = "Saved in this browser";
+  });
+  main.addEventListener("change", function (e) {
+    const t = e.target;
+    if (t.dataset && t.dataset.g) {
+      setIn(t.dataset.g, t.dataset.k, t.checked);
+      const l = LESSONS.find((x) => x.n === Number(t.dataset.k.split("-")[0]));
+      updateLessonStatus(l);
+      renderNav(l.n);
+    } else if (t.dataset && t.dataset.q) {
+      const pick = Number(t.value);
+      const parts = t.dataset.q.split("-");
+      const l = LESSONS.find((x) => x.n === Number(parts[0]));
+      setIn("quiz", t.dataset.q, pick);
+      showFeedback(l, Number(parts[1]), pick);
+      updateLessonStatus(l);
+      renderNav(l.n);
+    }
+  });
+  main.addEventListener("click", function (e) {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.copy) { copyFrom(t.dataset.copy, t); return; }
+    if (t.id === "clearAsk") {
+      document.getElementById("clearRow").innerHTML =
+        '<div class="confirm"><p><b>Clear every answer, tick and quick check in this browser?</b></p><p>This can\'t be undone. Copy your answers first if you want to keep them.</p>' +
+        '<div class="row"><button class="danger" type="button" id="clearYes">Yes, clear my workbook</button><button class="btn-line" type="button" id="clearNo">Keep my answers</button></div></div>';
+    } else if (t.id === "clearYes") {
+      state = { ...EMPTY };
+      try { window.localStorage.removeItem(KEY); } catch (err) { /* storage blocked: nothing was stored */ }
+      updateMeter(); showAnswers();
+    } else if (t.id === "clearNo") {
+      showAnswers();
+    }
+  });
+
+  navToggle.addEventListener("click", function () {
+    const open = !nav.classList.contains("open");
+    nav.classList.toggle("open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+  });
+  nav.addEventListener("click", function (e) {
+    if (e.target.closest("a")) { nav.classList.remove("open"); navToggle.setAttribute("aria-expanded", "false"); }
+  });
+
+  function route() {
+    const h = (location.hash || "").slice(1);
+    const m = /^lesson-(\d+)$/.exec(h);
+    if (m) showLesson(Number(m[1]));
+    else if (h === "answers") showAnswers();
+    else showHome();
+    updateMeter();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+
+</body>
+</html>
