@@ -1,0 +1,11 @@
+{
+  "source": "kloofendal_48d_partly_cloudy_puresky_4k.hdr",
+  "license": "CC0 (Poly Haven)",
+  "exposure": 1.18,
+  "sun": {
+    "u": 0.59509,
+    "v": 0.23413,
+    "elevationDeg": 47.86,
+    "peakLum": 5131.5
+  }
+}

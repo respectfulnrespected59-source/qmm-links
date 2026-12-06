@@ -1,0 +1,35 @@
+{
+ "v": 1,
+ "track": "sf",
+ "roadW": 560,
+ "P": 60892.51465356601,
+ "texel": 8,
+ "latHalf": 736,
+ "width": 2048,
+ "height": 768,
+ "padU": 8,
+ "padV": 4,
+ "nRows": 4,
+ "scale": 4.0,
+ "shares": {
+  "lamps": 0.4,
+  "bridge": 0.08,
+  "neon": 0.1,
+  "windows": 0.12,
+  "moon": 0.18,
+  "sky": 0.12
+ },
+ "neutral": 1.0,
+ "strength": 1.0,
+ "samples": {
+  "lamps": 1024,
+  "bridge": 1024,
+  "neon": 2048,
+  "windows": 2048,
+  "moon": 1024,
+  "sky": 1024
+ },
+ "device": "OPTIX: NVIDIA L40S",
+ "quality": "l40s",
+ "made": "2026-11-27T18:32:37+00:00"
+}
