@@ -15,6 +15,8 @@ import { Maneuvers } from "./flight-moves.js";
 import { Missiles } from "./flight-missiles.js";
 import { FightMode } from "./flight-ground.js";
 import { HyperLoop } from "./flight-hyperloop.js";
+import { Stunts } from "./flight-stunts.js";
+import { GrannyPortal } from "./oakland-hood.js";
 import { surfaceNormal, ricochet, applyDeflect, Sparks } from "./flight-impact.js";
 import { OaklandMission, TOTAL } from "./oakland-mission.js";
 import { DayCycle } from "./oakland-day.js";
@@ -100,6 +102,17 @@ const TWIRL_TIME = 0.55; // one stylish barrel roll on a hard dive or climb
 const TWIRL_TRIGGER = 0.8; // fraction of max pitch that counts as "hard"
 const TWIRL_REARM = 0.45; // level out past this pitch before the next twirl
 const MEGA_READY = 0.97;
+// THE CONTROLLER, SOVEREIGN WARFARE'S HANDS (owner 12-10/12-11; input.fly from padinput.js): the right stick swivels + aims (faster
+// than the keys' turn, like Sovereign's look), the left stick flies him - forward = cruise, centred = a hover glide, back = ease
+// backwards, sideways = slide - and A climbs. The keys / phone stick are untouched (input.fly is null for them).
+const PAD_FLY = {
+  turn: 1.5, // x the keys' full turn at full right stick
+  pitch: 1.2, // x the keys' pitch rate
+  side: 0.75, // slide speed at full left stick sideways, x cruise
+  back: 0.45, // backwards at full left stick down, x cruise
+  climb: 11, // m/s up with A held (Sovereign's climbV)
+  slideRate: 4, // 1/s: the slide / climb ease in and out
+};
 
 export class FlightBattle {
   /** hooks: { onWave(n), onBoss(), onHit(), onThrust(lv), onStealth(on), onMission(kind, data), onMode(mode), onMega(kills), onMove(kind), onWin(score), onDeath(score), warn(text) } */
@@ -133,6 +146,10 @@ export class FlightBattle {
     this.moves = new Maneuvers(this.root, this.pilot.frame);
     this.fight = new FightMode(this);
     this.hyper = new HyperLoop(this.root);
+    this.stunts = new Stunts(this.root); // corkscrew burst, flip turn, gunslinger (owner 12-11)
+    // GRANDMA'S HOUSE (owner 12-11): on foot at her front walk, hold X / R -> Sovereign Warfare in a new tab, this run pauses
+    this.granny = new GrannyPortal({ held: () => input.held("KeyR"), onOpened: () => this.hooks.onPortal?.("sovereign"), warn: (t) => this.hooks.warn(t) });
+    this.grannyHud = null;
     this.sparks = new Sparks(this.root);
     this.missiles = new Missiles(this.root, this);
     this.specials = new VltrnSpecials(this);
@@ -316,6 +333,10 @@ export class FlightBattle {
     return THRUSTERS[this.thrust].boost;
   }
 
+  get thrustCruise() {
+    return THRUSTERS[this.thrust].cruise;
+  }
+
   forward() {
     const c = Math.cos(this.pitch);
     return new THREE.Vector3(Math.sin(this.yaw) * c, Math.sin(this.pitch), Math.cos(this.yaw) * c);
@@ -334,16 +355,18 @@ export class FlightBattle {
   }
 
   /** The frame entry point: hit-stop freezes, a boss death plays in slow motion, then a normal update. */
+  /** One frame. Returns false on a hit-stop frame (no sim ran): main.js then keeps this frame's taps for the next real one. */
   step(dt) {
     if (this.freeze > 0) {
       this.freeze -= dt;
-      return;
+      return false;
     }
     if (this.slowmo > 0) {
       this.slowmo -= dt;
       dt *= SLOWMO_SCALE;
     }
     this.update(dt);
+    return true;
   }
 
   update(dt) {
@@ -362,7 +385,9 @@ export class FlightBattle {
     if (this.intro) return this.#cutscene(dt, () => this.#updateIntro(dt));
     if (this.race?.holding) return this.#raceCountdown(dt);
     const prevPos = this.pos.clone(); // for the race gates' plane-crossing test
+    if (!this.fight.active) this.stunts.listen(this); // a brake TAP mid-boost = the FLIP TURN: read before the brake kills the boost
     this.#boostState();
+    this.grannyHud = this.arena.granny ? this.granny.update(dt, this.fight.active, this.pos) : null;
     if (this.fight.active) {
       this.fight.update(dt); // FIGHT MODE owns movement, pose and camera
       this.shake.apply(this.camera, dt, this.t);
@@ -370,9 +395,11 @@ export class FlightBattle {
     } else {
       const refused = this.backBlast.listen(this);
       if (typeof refused === "string") this.hooks.warn(refused);
+      if (input.acted("loop") && this.thrust < 2 && !this.hyper.active) this.hooks.warn("HYPER LOOP NEEDS THRUSTER LV2 — FLY THROUGH THE SEED OF LIFE RINGS");
       if (!this.backBlast.active) this.hyper.listen(this, this.t);
       const spinning = this.backBlast.update(dt, this, (dir) => this.#spinFire(dir));
-      if (!spinning && !this.hyper.update(dt, this)) this.#steer(dt); // the hyper loop / back blast own pitch while they run
+      const flipping = !spinning && this.stunts.update(dt, this); // the flip turn owns his heading while it runs
+      if (!spinning && !flipping && !this.hyper.update(dt, this)) this.#steer(dt); // the hyper loop / back blast own pitch while they run
       if (!spinning) this.#megaInput();
       this.#combos(dt);
       this.striking ||= this.specials.dashing; // a FLAME STRIKE owns his position while it cuts
@@ -419,7 +446,7 @@ export class FlightBattle {
 
   /** Boost + STEALTH MODE state, decided once per frame before steering. */
   #boostState() {
-    const brake = input.held("ShiftLeft", "ShiftRight", "KeyX", "ControlLeft", "ControlRight") && !this.mega.busy && !this.fight.active && !this.hyper.active && !this.moves.busy;
+    const brake = input.held("ShiftLeft", "ShiftRight", "KeyX", "ControlLeft", "ControlRight") && !this.mega.busy && !this.fight.active && !this.hyper.active && !this.moves.busy && !this.stunts.owns;
     if (brake !== this.braking) this.hooks.onBrake?.(brake);
     this.braking = brake;
     const want = !brake && input.held("Space") && this.fuel > 0 && !this.mega.busy && !this.fight.active;
@@ -434,9 +461,14 @@ export class FlightBattle {
     const lv = THRUSTERS[this.thrust];
     const agility = (this.stealth ? STEALTH.agility : lv.agility) * this.stats0.agility;
     const response = STEER_RESPONSE * (this.stealth ? STEALTH.response : lv.response);
-    const turn = (input.held("KeyA", "ArrowLeft") ? 1 : 0) - (input.held("KeyD", "ArrowRight") ? 1 : 0);
+    const keyTurn = (input.held("KeyA", "ArrowLeft") ? 1 : 0) - (input.held("KeyD", "ArrowRight") ? 1 : 0);
     // Flight-sim stick (owner 09-24): UP pushes the nose DOWN (dive), DOWN pulls it UP (climb).
-    const climb = (input.held("KeyS", "ArrowDown") ? 1 : 0) - (input.held("KeyW", "ArrowUp") ? 1 : 0);
+    const keyClimb = (input.held("KeyS", "ArrowDown") ? 1 : 0) - (input.held("KeyW", "ArrowUp") ? 1 : 0);
+    // the pad's right stick (Sovereign's look): right = swivel right, UP = nose up; the D-pad's arrows add on top
+    const pad = input.fly;
+    const turn = pad ? THREE.MathUtils.clamp(keyTurn - pad.lookX * PAD_FLY.turn, -PAD_FLY.turn, PAD_FLY.turn) : keyTurn;
+    const climb = pad ? THREE.MathUtils.clamp(keyClimb + pad.lookY * PAD_FLY.pitch, -PAD_FLY.pitch, PAD_FLY.pitch) : keyClimb;
+    const pitch0 = this.pitch;
     // Rates ease in and out, so a tap is a small precise correction and a hold is a full carve.
     const inverted = Math.cos(this.pitch) < 0; // over the top of a loop: keep left/right screen-correct
     const hi = this.driftAmount; // 0 at cruise … 1 flat out: softer, floatier turns
@@ -447,13 +479,17 @@ export class FlightBattle {
     // Owner 09-24: a held climb goes all the way over — full loops (hold W) and outside loops (hold S).
     this.pitch += this.pitchRate * dt;
     this.pitch = Math.atan2(Math.sin(this.pitch), Math.cos(this.pitch)); // keep in (-π, π]
-    if (!climb && Math.abs(this.pitch) < PITCH_MAX) this.pitch = THREE.MathUtils.damp(this.pitch, 0, this.braking ? 5 : 0.9, dt); // only near level; the brake levels him fast
+    // the right stick aims and HOLDS where it was left (Sovereign's look) and never carries him over the top - full loops stay
+    // on the keys / D-pad and R3's HYPER LOOP
+    if (pad && !keyClimb && Math.abs(pitch0) <= PITCH_MAX) this.pitch = THREE.MathUtils.clamp(this.pitch, -PITCH_MAX, PITCH_MAX);
+    const level = !climb && (!pad || this.braking); // the pad holds its aim; the brake still levels him fast
+    if (level && Math.abs(this.pitch) < PITCH_MAX) this.pitch = THREE.MathUtils.damp(this.pitch, 0, this.braking ? 5 : 0.9, dt); // only near level
     // Bank follows the ACTUAL turn rate (not the key), so it rolls in and out with the carve.
     this.bank = THREE.MathUtils.damp(this.bank, -(this.yawRate / (YAW_RATE * agility)) * BANK_MAX * (this.stealth ? STEALTH.bank : 1), 9 * (this.stealth ? 1.6 : 1), dt);
-    this.#twirl(dt, climb);
-    const out = Math.hypot(this.pos.x, this.pos.z) > this.arena.radius;
+    this.#twirl(dt, keyClimb); // a hard right-stick aim never twirls him: the rolls are the flicks
+    const out = this.arena.inPlayArea ? !this.arena.inPlayArea(this.pos.x, this.pos.z) : Math.hypot(this.pos.x, this.pos.z) > this.arena.radius;
     if (out) {
-      const home = Math.atan2(-this.pos.x, -this.pos.z);
+      const home = this.arena.homeYaw ? this.arena.homeYaw(this.pos.x, this.pos.z) : Math.atan2(-this.pos.x, -this.pos.z); // East Oakland's corridor counts (12-11)
       const diff = Math.atan2(Math.sin(home - this.yaw), Math.cos(home - this.yaw));
       this.yaw += Math.sign(diff) * YAW_RATE * 1.4 * dt;
       if (!this.outWarned) this.hooks.warn("EDGE OF THE GRID — TURNING BACK");
@@ -510,8 +546,9 @@ export class FlightBattle {
     }
     this.lastTap = -1;
     if (this.mega.busy) return;
-    if (this.fuelAtTap < MEGA_READY) {
-      this.hooks.warn("MEGA BLAST NEEDS A FULL THRUSTER BAR");
+    if (this.fuelAtTap < MEGA_READY) { // not a full bar: the CORKSCREW BURST (flight-stunts.js) instead of the mega blast
+      const refused = this.stunts.corkscrew(this);
+      if (refused) this.hooks.warn(refused);
       return;
     }
     this.fuel = 0;
@@ -523,11 +560,16 @@ export class FlightBattle {
     const lv = THRUSTERS[this.thrust];
     const drain = (FUEL_DRAIN * this.fuelDrainK) / (1 + 0.3 * (this.thrust - 1)); // bigger levels, bigger tank; the REACTOR CORE helps
     this.fuel = boosting ? Math.max(0, this.fuel - drain * dt) : Math.min(1, this.fuel + FUEL_REGEN * this.fuelRegenK * dt);
-    const top = this.braking ? BRAKE_SPEED : (boosting ? lv.boost * (this.stealth ? STEALTH.speed : 1) : lv.cruise) * this.stats0.speed;
+    const pad = input.fly;
+    let top = this.braking ? BRAKE_SPEED : (boosting ? lv.boost * (this.stealth ? STEALTH.speed : 1) : lv.cruise) * this.stats0.speed;
+    // the pad's left stick is the throttle (Sovereign's fly-where-you-look): centred = a hover glide, full forward = cruise; the
+    // boost (LT / L3) always runs flat out
+    if (pad && !this.braking && !boosting) top = BRAKE_SPEED + (top - BRAKE_SPEED) * Math.max(0, pad.my);
     this.blastT = this.braking ? 0 : Math.max(0, this.blastT - dt); // the brake also kills a hyper blast
     if (this.blastT === 0) this.speed = THREE.MathUtils.damp(this.speed, top, this.braking ? BRAKE_DAMP : this.stealth ? 5 : 3, dt);
     applyDeflect(this, dt); // an impact eases him off course over a third of a second
     this.#driftVelocity(dt);
+    this.#padSlide(dt, lv);
     const prev = this.pos.clone();
     if (!this.striking) this.pos.addScaledVector(this.vel, dt); // the strike owns his position
     const floor = this.arena.floor ?? FLOOR;
@@ -568,8 +610,8 @@ export class FlightBattle {
     });
     this.pilot.update(dt, {
       pos: this.pos, yaw: this.yaw, pitch: this.pitch, bank: this.bank, boosting: boosting || this.mega.busy || this.backBlast.active, braking: this.braking,
-      thrustColor: this.stealth ? 0xffffff : lv.color, stealth: this.stealth, upright: this.backBlast.active,
-      spin: (spin + this.twirlAngle + this.moves.spin) * (this.stats0.style ? 2 : 1) + this.backBlast.angle, t: this.t, blink: this.invuln > 0 && Math.floor(this.invuln * 14) % 2 === 1,
+      thrustColor: this.stealth ? 0xffffff : lv.color, stealth: this.stealth, upright: this.backBlast.active || this.stunts.upright,
+      spin: (spin + this.twirlAngle + this.moves.spin + this.stunts.spin) * (this.stats0.style ? 2 : 1) + this.backBlast.angle, t: this.t, blink: this.invuln > 0 && Math.floor(this.invuln * 14) % 2 === 1,
       swagger: this.stats0.style && !boosting && !this.braking,
     });
     this.#showOff();
@@ -579,7 +621,7 @@ export class FlightBattle {
   /** 3BIZZLE's hip-hop flair: when a roll / twirl / hyper loop lands, he flexes (arms up) and the crowd hears a scratch. */
   #showOff() {
     if (!this.stats0.style) return;
-    const tricking = this.twirlT > 0 || this.moves.untouchable || this.hyper.active; // moves.busy is only the cosmic strike
+    const tricking = this.twirlT > 0 || this.moves.untouchable || this.stunts.untouchable || this.hyper.active; // moves.busy is only the cosmic strike
     if (this.wasTricking && !tricking) {
       this.pilot.flex();
       this.popups.push({ pos: this.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), text: STYLE_WORDS[Math.floor(Math.random() * STYLE_WORDS.length)], big: false, style: true });
@@ -607,10 +649,32 @@ export class FlightBattle {
     this.vel.copy(this.driftVel);
   }
 
+  /** The pad's slide (left stick sideways / back) + A's climb, on top of the heading's velocity; eased, and dropped while a
+   *  scripted move (strike, loop, back blast, MEGA) owns him. */
+  #padSlide(dt, lv) {
+    this.padSlideV ??= new THREE.Vector3();
+    const pad = input.fly;
+    const scripted = this.striking || this.hyper.active || this.blastT > 0 || this.backBlast.active || this.mega.busy;
+    const want = new THREE.Vector3();
+    if (pad && !scripted) {
+      const cruise = lv.cruise * this.stats0.speed;
+      const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw)); // his right on screen (forward = +Z at yaw 0)
+      const flat = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      want.addScaledVector(right, pad.mx * cruise * PAD_FLY.side);
+      if (pad.my < 0 && !this.braking) want.addScaledVector(flat, pad.my * cruise * PAD_FLY.back);
+      want.y = pad.climb * PAD_FLY.climb;
+    }
+    if (scripted) this.padSlideV.set(0, 0, 0);
+    else this.padSlideV.lerp(want, 1 - Math.exp(-PAD_FLY.slideRate * dt));
+    this.vel.add(this.padSlideV);
+  }
+
   /** Ricochet + sparks + clang; damage only when it was near head-on. */
   #impact(normal, prev, contact) {
     const { headOn } = ricochet(this, normal, prev);
     this.driftVel = null; // a ricochet snaps velocity to the new heading — never slide INTO the wall
+    const into = this.padSlideV ? this.padSlideV.dot(normal) : 0;
+    if (into < 0) this.padSlideV.addScaledVector(normal, -into); // nor keep the pad's slide pushing into it
     if (this.impactT > 0) return;
     this.impactT = 0.4;
     this.shake.add(headOn ? 0.6 : 0.25);
@@ -723,7 +787,7 @@ export class FlightBattle {
   #volley() {
     const cfg = this.power.config;
     const auto = this.pilotKey === "bizzle"; // 3BIZZLE: fully automatic
-    this.cooldown += cfg.gap * (auto ? AUTO_GAP : 1);
+    this.cooldown += cfg.gap * (auto ? AUTO_GAP : 1) * this.stunts.rateK; // GUNSLINGER fires faster
     this.side = 1 - Math.max(0, this.side); // alternate fists: 0 = right, 1 = left
     const fwd = this.forward();
     const from = this.pilot.punch(this.side);
@@ -805,7 +869,7 @@ export class FlightBattle {
       this.shieldPingT = 0.25;
       return;
     }
-    if (this.invuln > 0 || this.mega.busy || this.hyper.active || this.backBlast.active || this.moves.untouchable || this.twirlT > TWIRL_TIME * 0.2) return; // untouchable mid move
+    if (this.invuln > 0 || this.mega.busy || this.hyper.active || this.backBlast.active || this.moves.untouchable || this.stunts.untouchable || this.twirlT > TWIRL_TIME * 0.2) return; // untouchable mid move
     if (this.fight.active && this.fight.combat.untouchable) return; // mid DODGE ROLL
     if (this.specials.dashing) return; // mid FLAME STRIKE
     this.shake.add(0.45);
@@ -1118,6 +1182,7 @@ export class FlightBattle {
       stealth: this.stealth,
       megaReady: this.fuel >= MEGA_READY && !this.mega.busy,
       onFoot: this.fight.active,
+      granny: this.grannyHud, // { hold: 0..1 } at her front walk, else null
       canLand: this.fight.canLand,
       braking: this.braking,
       landOnRoof: this.fight.landOnRoof,

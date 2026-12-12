@@ -150,7 +150,7 @@ export class FightMode {
     const probe = (dx, dz) => {
       const ahead = f.pos.clone().add(new THREE.Vector3(dx, 0, dz));
       const lip = ahead.clone().add(new THREE.Vector3(Math.sign(dx) * 0.4, 0, Math.sign(dz) * 0.4));
-      if (Math.hypot(ahead.x, ahead.z) >= f.arena.radius) return false;
+      if (f.arena.inPlayArea ? !f.arena.inPlayArea(ahead.x, ahead.z) : Math.hypot(ahead.x, ahead.z) >= f.arena.radius) return false;
       if (this.roof) return f.arena.roofAt(lip)?.box === this.roof; // the roof edge is a wall
       return !f.arena.groundBlocked(lip);
     };

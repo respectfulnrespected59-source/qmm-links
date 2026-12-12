@@ -1,6 +1,8 @@
 // Keyboard + mouse state. `pressed` fires once per key-down; `held` stays true while down.
 const held = new Set();
 const pressed = new Set();
+const acts = new Set(); // one-frame actions with no key of their own (the pad's R3 = HYPER LOOP)
+let fly = null; // the controller's analog flight (padinput.js), or null when the pad isn't flying him
 let dragX = 0;
 let dragging = false;
 
@@ -42,6 +44,20 @@ export const input = {
   },
   held: (...codes) => codes.some((c) => held.has(c)),
   pressed: (...codes) => codes.some((c) => pressed.has(c)),
+  /** Controller, SOVEREIGN WARFARE flight (owner 12-10): { mx, my, lookX, lookY, climb } - left stick = where he flies
+   *  (my forward / back, mx slide), right stick = swivel + aim (lookX turn, lookY nose up / down), climb = A up / B down.
+   *  null = keys / touch steer as always. Set by padinput.js every frame it flies him; frozen so no reader can bend it. */
+  setFly(v) {
+    fly = v ? Object.freeze({ ...v }) : null;
+  },
+  get fly() {
+    return fly;
+  },
+  /** A one-frame action (no key): `act` it, and `acted` is true until the frame ends. */
+  act(name) {
+    acts.add(name);
+  },
+  acted: (name) => acts.has(name),
   /** Horizontal right-drag since the last frame, in pixels. */
   takeDrag() {
     const d = dragX;
@@ -50,5 +66,6 @@ export const input = {
   },
   endFrame() {
     pressed.clear();
+    acts.clear();
   },
 };

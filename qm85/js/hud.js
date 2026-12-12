@@ -3,7 +3,7 @@ import { touch } from "./touch.js";
 import { pad } from "./padinput.js";
 
 // the little key letters on the HUD: the pad's button while a controller is in his hands (11-02), nothing on a phone
-const PAD_NAMES = { H: "RB", Q: "X", B: "B" };
+const PAD_NAMES = { H: "RB", Q: "X", B: "LB" }; // the flying layout (gamepad.js AIR, 12-11)
 const keyHint = (k) => (pad.active ? PAD_NAMES[k] ?? k : touch.enabled ? "" : k);
 
 const $ = (id) => document.getElementById(id);
@@ -91,10 +91,10 @@ export const hud = {
        <p><b>RING RACES:</b> time trials through gold gates over real Oakland — medals pay garage credits and every race is
        recorded. <b>GARAGE:</b> spend run credits on armor, reactor, missiles, blasters, thrusters and more.
        <b>CLIPS:</b> press <b>K</b> to record your run, K again to save it.</p>
-       <p class="controls"><b>FLIGHT:</b> ↑ dive · ↓ climb · ←/→ turn · hold SPACE boost · click / L = plasma punches · hold SHIFT = AIRBRAKE (flare + hover, then F to land) ·
+       <p class="controls"><b>FLIGHT:</b> ↑ dive · ↓ climb · ←/→ turn · hold SPACE boost · click / L = plasma punches · hold SHIFT = AIRBRAKE (flare + hover, then F to land) · double-tap SPACE = CORKSCREW BURST (full bar = MEGA) · SPACE + tap SHIFT = FLIP TURN · SHIFT + fire at blasters LV2+ = GUNSLINGER ·
        Q = HEAT-SEEKING MISSILE · <b>H = SPECIAL</b> (VLTRN8 / 3BIZZLE) · rings = THRUSTER levels (LV3 + boost on a full bar = STEALTH MODE) · Merkabas = BLASTER levels · LV2+: double-tap ↑/↓ = HYPER LOOP, then press a direction to blast off (on a FULL bar the blast is the COSMIC PLASMA STRIKE) · double-tap SPACE (full bar) = MEGA BLAST · double-tap ←/→ = barrel roll, switch mid-roll = hard bank the other way · double-tap ↑/↓ at LV1 = twirl + power thrust · <b>B = BACK BLAST</b> (blaster LV2+): an upright 360° spin firing all around — for when they're on your tail<br>
        <b>FIGHT MODE:</b> fly low + <b>F</b> to land (drop in from high up = HERO LANDING shockwave) · W/S walk · A/D turn · <b>R = combo</b> (jab · cross · uppercut — the VLTRNs swing their blades) · SPACE jump · R in the air = GROUND POUND · <b>SHIFT = DODGE</b> · click / L = blasters fire UP · <b>F</b> = back to flight<br>
-       <b>XBOX / PLAYSTATION CONTROLLER:</b> left stick steer (↑ dive · ↓ climb) · hold <b>A</b> boost (double-tap on a full bar = MEGA) · hold <b>RT</b> plasma punches · hold <b>LT</b> airbrake · <b>X</b> missile · <b>B</b> back blast · <b>Y</b> land / fly · <b>RB</b> special · flick the stick twice = barrel roll (↑↑ / ↓↓ at LV2+ = hyper loop) · on foot: <b>A</b> jump · <b>X</b> punch (A then X = ground pound) · <b>B</b> / <b>LT</b> dodge · <b>RT</b> blasters up · <b>MENU</b> pause · <b>VIEW</b> skip the tutorial<br>
+       <b>XBOX / PLAYSTATION CONTROLLER:</b> flying = SOVEREIGN WARFARE's hands: <b>left stick</b> fly (forward · back · slide) · <b>right stick</b> swivel + aim · hold <b>RT</b> blasters · hold <b>LT</b> thrusters (pull twice on a full bar = MEGA, otherwise a <b>CORKSCREW BURST</b>) · <b>LT + tap B</b> = <b>FLIP TURN</b> · <b>B + RT</b> at blasters LV2+ = <b>GUNSLINGER</b> · hold <b>A</b> climb · hold <b>B</b> airbrake · <b>X</b> missile · <b>Y</b> land / fly · <b>LB</b> back blast · <b>RB</b> special · <b>R3</b> hyper loop (LV2+) · flick the left stick sideways twice = barrel roll · D-pad = the arrow keys · on foot: <b>A</b> jump · <b>X</b> punch (A then X = ground pound) · <b>B</b> / <b>LT</b> dodge · <b>RT</b> blasters up · <b>MENU</b> pause · <b>VIEW</b> skip the tutorial<br>
        <b>ANY TIME:</b> K = record / save a clip · P or Esc = pause · M = mute · N = music volume</p>
        </div></details>
        <button id="card-cyber" type="button" class="secondary">CYBERSPACE BATTLE</button>
@@ -184,6 +184,11 @@ export const hud = {
     // phones have no F / SPACE keys: say which BUTTON to tap (owner 09-24 on mobile)
     const strike = s.pilot !== "qm85" ? "SWORD" : "PUNCH"; // the VLTRNs cut, QM85 punches (the phone button says the same)
     const k = pad.active ? { jump: "A JUMP", fly: "Y = FLY", land: "Y", brawl: `X ${strike} · B DODGE`, pound: "X" } : touch.enabled ? { jump: "JUMP", fly: "LAND / FLY", land: "TAP LAND / FLY", brawl: `${strike} · DODGE`, pound: strike } : { jump: "SPACE JUMP", fly: "F = FLY", land: "F", brawl: `R ${strike} · SHIFT DODGE`, pound: "R" };
+    const portal = pad.active ? "X" : touch.enabled ? strike : "R"; // GRANDMA'S HOUSE (12-11): hold it at her front walk
+    if (s.granny) {
+      this.prompt(`HOLD ${portal} — PLAY SOVEREIGN WARFARE${s.granny.hold > 0 ? ` ${"▮".repeat(Math.ceil(s.granny.hold * 5))}${"▯".repeat(5 - Math.ceil(s.granny.hold * 5))}` : ""}`);
+      return;
+    }
     this.prompt(s.onFoot ? (m?.carrying ? `FOLLOW THE GOLD ARROW TO THE WAREHOUSE · ${k.brawl} · ${k.fly}` : `FIGHT MODE · ${k.brawl} · ${k.jump} (then ${k.pound} = POUND) · ${k.fly}`)
       : s.canLand ? (s.landOnRoof ? `${k.land} — LAND ON THE ROOF` : `${k.land} — LAND (FIGHT MODE)`) : s.braking ? "AIRBRAKE — GET UNDER 45 M TO LAND" : "");
   },

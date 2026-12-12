@@ -2,6 +2,7 @@
 // "fill in the missing detail gaps"): rippling Bay + lake water, the golden Oakland hills to the east,
 // the San Francisco skyline across the Bay, a band of sunset clouds, and city fabric past the map edge.
 import * as THREE from "three";
+import { corridorReach, inCorridor, fillerAllowed } from "./oakland-east.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const loader = new THREE.TextureLoader();
@@ -41,6 +42,8 @@ export function bay(root, shoreX, mat) {
 }
 
 /** Height of the hills at local x (metres east of their foot) and z — shared with the filler city. */
+const SUNK = -2; // m: hill vertices that fall on the flats tuck under the street floor
+
 export function hillHeight(x, z) {
   if (x <= 0) return 0;
   const rise = Math.min(1, x / 4200);
@@ -48,8 +51,11 @@ export function hillHeight(x, z) {
   return Math.max(0, rise * rise * (3 - 2 * rise) * 460 + ridge * rise);
 }
 
-/** Golden California hills east of the flats, with dark oak patches. */
-export function hills(root, startX) {
+/**
+ * Golden California hills east of the flats, with dark oak patches. foot(x, z) = metres past the hills' foot (> 0 = up the slope):
+ * downtown's straight foot by default; with East Oakland (12-11) the corridor carves a flat way through and the ridge runs along it.
+ */
+export function hills(root, startX, foot = (x) => x - startX) {
   const W = 9000;
   const D = 16000;
   const geo = new THREE.PlaneGeometry(W, D, 180, 320).rotateX(-Math.PI / 2);
@@ -59,9 +65,9 @@ export function hills(root, startX) {
   const green = new THREE.Color(0x3f5a2e);
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) + W / 2; // 0 at the foot of the hills
     const z = pos.getZ(i);
-    pos.setY(i, hillHeight(x, z));
+    const x = foot(pos.getX(i) + W / 2 + startX, z); // 0 at the foot of the hills
+    pos.setY(i, x > 0 ? hillHeight(x, z) : SUNK); // off the slope: just under the street floor (no z-fighting with it)
     const trees = Math.sin(x * 0.011) * Math.sin(z * 0.013) + Math.sin(x * 0.004 + z * 0.006);
     c.copy(gold).lerp(green, THREE.MathUtils.clamp(0.35 + trees * 0.5, 0, 1));
     colors.push(c.r, c.g, c.b);
@@ -151,14 +157,21 @@ export function clouds(root, sunDir) {
  * City fabric past the edge of the map: instanced low/mid-rise blocks on a street grid, on land only
  * (east of the shore, up onto the hill foot), never inside the mapped area, the lake or the arena.
  */
-export function fillerCity(root, { bounds, shoreX, hillsX, avoid, lowTex, midTex }) {
+export function fillerCity(root, { bounds, shoreX, hillsX, foot = (x) => x - hillsX, corridor = null, avoid, lowTex, midTex }) {
   const BLOCK = 64; // bigger blocks, fewer instances — reads the same from the air, costs a third
   const REACH = 4200;
+  const HILL_LIMIT = 1200; // m up the slope the blocks climb
   const tall = [];
   const low = [];
-  for (let x = shoreX + 60; x < hillsX + 1200; x += BLOCK) {
-    for (let z = -REACH; z <= REACH; z += BLOCK) {
+  const far = corridorReach(corridor); // EAST OAKLAND (12-11): the loops reach down to 90th & Olive's flanks
+  const maxX = Math.max(hillsX + HILL_LIMIT, far?.maxX ?? -Infinity);
+  const maxZ = Math.max(REACH, far?.maxZ ?? -Infinity);
+  for (let x = shoreX + 60; x < maxX; x += BLOCK) {
+    for (let z = -REACH; z <= maxZ; z += BLOCK) {
       if (x > bounds.minX - 30 && x < bounds.maxX + 30 && z > bounds.minZ - 30 && z < bounds.maxZ + 30) continue;
+      const ring = x < hillsX + HILL_LIMIT && z <= REACH; // downtown's old filler ring
+      if (corridor ? inCorridor(corridor, x, z) || !(ring || fillerAllowed(corridor, x, z)) : !ring) continue; // never on the corridor's real streets
+      if (foot(x, z) > HILL_LIMIT) continue;
       if (avoid.some(([ax, az, r]) => Math.hypot(x - ax, z - az) < r)) continue;
       (Math.random() < 0.18 ? tall : low).push([x, z]);
     }
@@ -171,7 +184,8 @@ export function fillerCity(root, { bounds, shoreX, hillsX, avoid, lowTex, midTex
     const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), [side, side, roof, roof, side, side], list.length);
     const m = new THREE.Matrix4();
     list.forEach(([x, z], i) => {
-      const base = hillHeight(x - hillsX, z) * 0.98; // sit on the hill foot, not float or sink
+      const up = foot(x, z);
+      const base = up > 0 ? hillHeight(up, z) * 0.98 : 0; // sit on the hill foot, not float or sink
       m.compose(new THREE.Vector3(x + rand(-4, 4), base, z + rand(-4, 4)), new THREE.Quaternion(),
         new THREE.Vector3(BLOCK - rand(8, 16), rand(hMin, hMax), BLOCK - rand(8, 16)));
       im.setMatrixAt(i, m);

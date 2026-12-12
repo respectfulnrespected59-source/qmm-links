@@ -4,7 +4,7 @@
 // path. In a menu (the home card, the garage, a level card, PAUSED) it walks the visible buttons instead: stick / D-pad move,
 // A picks, B backs out, MENU resumes. Rumble on a hit, the MEGA blast and a landing. window.__qm85pad = state for the bench.
 import { input } from "./input.js";
-import { readPad, padEdges, padKey, stickDirs, heldKeys, menuDir, navPick, PAD } from "./gamepad.js";
+import { readPad, padEdges, padKey, stickDirs, heldKeys, menuDir, navPick, flyAxes, flickStep, AIR_ACTS, PAD } from "./gamepad.js";
 
 const ROOTS = ["#pause", "#card"]; // PAUSED sits over the card, so it wins
 const TARGETS = "button, summary, a[href]";
@@ -25,6 +25,8 @@ let prev = null;
 let dirs = null;
 let downAs = {}; // button -> the key it pressed when it went down (released with it, whatever the context is by then)
 let keys = new Set(); // the keys the pad holds in input.js right now
+let flick = null; // the left stick's armed side for the barrel-roll flick
+let climbBlocked = false; // an A still down from a card / PAUSED doesn't climb until it comes up once (like boost never carries)
 let wasPlaying = false;
 let focus = null;
 let focusRoot = null;
@@ -90,6 +92,8 @@ function releaseAll() {
   apply(new Set());
   downAs = {};
   dirs = null;
+  flick = null;
+  input.setFly(null);
 }
 
 function rumble(strong, weak, ms) {
@@ -122,11 +126,21 @@ const CARRY = ["rt", "lt"];
 
 function play(s, e, entering) {
   const foot = opts.onFoot();
+  const air = !foot;
   for (const n of e.up) delete downAs[n];
   for (const n of e.down) {
     if (n === "menu") {
       presses++;
       opts.togglePause();
+      continue;
+    }
+    if (air && n === "r3") { // R3 = the HYPER LOOP (Sovereign's R3 air strike)
+      presses++;
+      input.act(AIR_ACTS.r3);
+      continue;
+    }
+    if (air && n in AIR_ACTS) { // A = climb: held, read from s.held into input.fly
+      presses++;
       continue;
     }
     const k = padKey(n, foot);
@@ -144,9 +158,22 @@ function play(s, e, entering) {
       quiet.add(k);
     }
   }
-  dirs = stickDirs(dirs, s.lx, s.ly, s.held);
+  // AIR (Sovereign's hands): the left stick flies him through input.fly, so only the D-pad is arrows; ON FOOT the stick is too
+  dirs = air ? stickDirs(dirs, 0, 0, s.held) : stickDirs(dirs, s.lx, s.ly, s.held);
   if (entering) for (const code of heldKeys({}, dirs)) quiet.add(code);
-  apply(heldKeys(downAs, dirs), quiet);
+  const next = heldKeys(downAs, dirs);
+  if (air) {
+    if (entering && s.held.a) climbBlocked = true;
+    if (!s.held.a) climbBlocked = false;
+    const f = flickStep(flick, s.lx);
+    flick = f.side;
+    if (f.edge) input.act(`flick-${f.edge}`); // a tap toward the double-tap roll - an action, not an arrow, so it never steers
+    input.setFly(inUse ? flyAxes(s, s.held.a && !climbBlocked) : null);
+  } else {
+    flick = null;
+    input.setFly(null);
+  }
+  apply(next, quiet);
   feelFrame();
 }
 
@@ -266,7 +293,7 @@ function frame(now) {
     const s = readPad(p);
     if (!s) return;
     const e = padEdges(prev && prev.held, s.held);
-    if (e.down.length || Math.hypot(s.lx, s.ly) > PAD.stickOn) {
+    if (e.down.length || Math.hypot(s.lx, s.ly) > PAD.wake || Math.hypot(s.rx, s.ry) > PAD.wake) {
       handOn();
       if (e.down.length) opts.unlockAudio();
     }
@@ -280,6 +307,7 @@ function frame(now) {
       play(s, e, !wasPlaying);
     } else {
       if (wasPlaying || keys.size) releaseAll();
+      input.setFly(null);
       feel = null;
       menu(s, e, now);
     }
@@ -306,7 +334,7 @@ export const pad = {
   get state() {
     return {
       active: Boolean(gp) && inUse, plugged: Boolean(gp), id: gp ? gp.id : "", standard: gp ? gp.mapping === "standard" : false,
-      keys: [...keys], presses, rumbles, lastError,
+      keys: [...keys], presses, rumbles, lastError, climbBlocked,
       focus: focus ? focus.id || focus.textContent.trim().slice(0, 24) : null,
     };
   },

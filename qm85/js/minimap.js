@@ -1,7 +1,12 @@
 // FREE OAKLAND MAP (09-25): the whole city at a glance, north up — occupied districts pulse red, freed ones glow
 // gold, the QMM Warehouse is the gold square, QM85 is the white arrow. The streets + water are painted once onto
 // an offscreen canvas; each redraw (every few frames) only stamps the live layer on top.
+import { GRANNY_DOOR } from "./oakland-hood.js";
+
 const MAP = { x0: -3400, z0: -2600, w: 6400, h: 4600 }; // metres covered (x east, z south)
+// EAST OAKLAND (12-11): past Lake Merritt the map swaps to the corridor down to 90th & Olive - same aspect, so the canvas fits both
+const EAST_MAP = { x0: 1900, z0: -400, w: 9200, h: 6600 };
+const EAST_FROM_X = 3300; // m east of 14th & Broadway where the east view takes over
 const REDRAW_EVERY = 4; // frames
 const BIG_ROADS = new Set(["motorway", "trunk", "primary", "secondary"]);
 
@@ -10,17 +15,30 @@ export class Minimap {
     this.canvas = canvas;
     this.g = canvas?.getContext("2d") ?? null;
     this.bg = null;
+    this.bgs = null; // { downtown, east } painted layers
+    this.view = MAP;
     this.frame = 0;
   }
 
   #px(x, z) {
     const { width, height } = this.canvas;
-    return [((x - MAP.x0) / MAP.w) * width, ((z - MAP.z0) / MAP.h) * height];
+    return [((x - this.view.x0) / this.view.w) * width, ((z - this.view.z0) / this.view.h) * height];
   }
 
-  /** Paint the static layer: Bay, lakes, big roads. */
+  /** Paint the static layers: downtown's, and East Oakland's when the corridor is in. */
   bake(arena) {
     if (!this.g) return;
+    this.view = MAP;
+    const downtown = this.#paint(arena);
+    this.view = EAST_MAP;
+    const east = arena.granny ? this.#paint(arena) : null;
+    this.view = MAP;
+    this.bgs = { downtown, east };
+    this.bg = downtown;
+  }
+
+  /** One static layer (Bay, lakes, big roads) for the current view. */
+  #paint(arena) {
     const { width, height } = this.canvas;
     const bg = document.createElement("canvas");
     bg.width = width;
@@ -52,7 +70,7 @@ export class Minimap {
       });
       g.stroke();
     }
-    this.bg = bg;
+    return bg;
   }
 
   /** f: the FlightBattle. t: seconds (for the pulse). */
@@ -60,7 +78,10 @@ export class Minimap {
     if (!this.g || !this.bg || !f.districts || (this.frame++ % REDRAW_EVERY)) return;
     const g = this.g;
     const { width } = this.canvas;
-    const k = width / MAP.w; // px per metre
+    const east = Boolean(this.bgs?.east) && f.pos.x > EAST_FROM_X;
+    this.view = east ? EAST_MAP : MAP;
+    this.bg = east ? this.bgs.east : this.bgs?.downtown ?? this.bg;
+    const k = width / this.view.w; // px per metre
     const s = width / 220; // the buffer is drawn at 2x its CSS size: scale strokes, marks and text with it
     g.drawImage(this.bg, 0, 0);
     for (const d of f.districts.mapState()) {
@@ -104,6 +125,24 @@ export class Minimap {
     const [hx, hy] = this.#px(-200, 700);
     g.fillStyle = "#ffcf5a";
     g.fillRect(hx - 3 * s, hy - 3 * s, 6 * s, 6 * s);
+    if (east) { // GRANDMA'S HOUSE: a gold house mark at 90th & Olive
+      const [gx, gy] = this.#px(GRANNY_DOOR.x, GRANNY_DOOR.z);
+      g.fillStyle = "#ffcf5a";
+      g.beginPath();
+      g.moveTo(gx, gy - 6 * s);
+      g.lineTo(gx + 5 * s, gy - 1 * s);
+      g.lineTo(gx + 5 * s, gy + 4 * s);
+      g.lineTo(gx - 5 * s, gy + 4 * s);
+      g.lineTo(gx - 5 * s, gy - 1 * s);
+      g.closePath();
+      g.fill();
+      g.font = `700 ${Math.round(7 * s)}px Orbitron, sans-serif`;
+      g.textAlign = "center";
+      g.lineWidth = 3 * s;
+      g.strokeStyle = "rgba(10, 6, 18, 0.9)";
+      g.strokeText("GRANDMA'S", gx, gy + 13 * s);
+      g.fillText("GRANDMA'S", gx, gy + 13 * s);
+    }
     if (f.boss?.alive) {
       const [bx, by] = this.#px(f.boss.obj.position.x, f.boss.obj.position.z);
       g.fillStyle = "#ff2a2a";

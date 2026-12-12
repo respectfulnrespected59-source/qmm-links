@@ -48,6 +48,10 @@ export class HyperLoop {
   /** Double-tap detection (↑ = over the top, ↓ = under). Returns true when a loop starts. */
   listen(f, now) {
     if (this.active || f.thrust < MIN_LEVEL || f.fight.active || f.mega.busy || f.moves.busy) return false;
+    if (input.acted("loop")) { // the pad's R3 (Sovereign's air strike button): one press = over the top
+      this.#start(f, "up");
+      return true;
+    }
     for (const [dir, codes] of [["up", ["ArrowUp", "KeyW"]], ["down", ["ArrowDown", "KeyS"]]]) {
       if (!input.pressed(...codes)) continue;
       if (now - this.lastTap[dir] < DOUBLE_TAP) {
@@ -97,8 +101,8 @@ export class HyperLoop {
 
   #readChoice() {
     if (this.choice) return;
-    if (input.pressed("ArrowLeft", "KeyA")) this.choice = "left";
-    else if (input.pressed("ArrowRight", "KeyD")) this.choice = "right";
+    if (input.pressed("ArrowLeft", "KeyA") || input.acted("flick-left")) this.choice = "left";
+    else if (input.pressed("ArrowRight", "KeyD") || input.acted("flick-right")) this.choice = "right";
     else if (this.state === "aim" && input.pressed("ArrowUp", "KeyW")) this.choice = "down"; // flight-sim: ↑ = nose down
     else if (this.state === "aim" && input.pressed("ArrowDown", "KeyS")) this.choice = "up";
   }

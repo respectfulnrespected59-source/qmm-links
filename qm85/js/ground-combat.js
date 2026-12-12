@@ -73,7 +73,7 @@ export class GroundCombat {
     this.#updateRings(dt);
     if (this.dodgeT > 0) return this.#dodging(dt);
     if (input.pressed("ShiftLeft", "ShiftRight") && this.dodgeCd <= 0 && !this.pounding) return this.#startDodge();
-    if (input.pressed("KeyR")) {
+    if (input.pressed("KeyR") && !this.f.grannyHud) { // at Grandma's front walk X / R is HELD to go in (oakland-hood.js), not a punch
       if (this.fight.hop > 0.6 && !this.pounding) this.#startPound();
       else if (this.fight.hop === 0 && this.punchT <= 0) this.#punch();
     }

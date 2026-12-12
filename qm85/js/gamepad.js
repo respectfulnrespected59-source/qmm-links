@@ -2,7 +2,7 @@
 // isnt xbox controllable"). Pure: the browser's STANDARD gamepad (an Xbox and a PlayStation pad read the same) -> a snapshot,
 // and which KEY each button presses, in the air and on foot. js/padinput.js polls the real pad every frame and presses those
 // keys through input.js - the same way the phone layer (touch.js) does - so every move the keyboard has, the pad has, with no
-// second code path in the game. The hands follow Sovereign Warfare (Call of Duty): RT shoots, A jumps / boosts, LT brakes.
+// second code path in the game. Flying, the hands are Sovereign Warfare's (12-10/12-11, see AIR): analog sticks via input.fly.
 
 /** The W3C 'standard' layout, Xbox names. PlayStation: A = cross, B = circle, X = square, Y = triangle, LB/RB = L1/R1,
  *  LT/RT = L2/R2, VIEW = share / create, MENU = options. */
@@ -15,19 +15,32 @@ export const PAD = {
   menuStick: 0.5, // menus: the stick moves the focus past this
   navRepeat: 0.28, // s between menu steps while the stick is held over
   cardGrace: 0.35, // s a card that comes up out of play takes no A - he was mashing boost when he died
+  dead: 0.16, // radial stick deadzone for the analog flight (Sovereign's: a worn Xbox stick rests 0.08-0.12 off centre)
+  curve: 2, // the right stick's response: a power curve, so a small push is a fine aim (Sovereign's / CoD's feel)
+  flickOn: 0.6, // a left-stick flick sideways past this...
+  flickOff: 0.35, // ...re-arms under this: two flicks inside the double-tap window = a BARREL ROLL
+  wake: 0.5, // a stick pushed past this puts the pad in his hands
 };
 
-/** Button -> the key it presses while FLYING. */
+/** Button -> the key it presses while FLYING. THE SOVEREIGN WARFARE HANDS (owner 12-10: "rewire the xbox controller commands for
+ *  QM85 quantum run to match the flight controls of sovereign warfare") + his 12-11 calls ("make the B button the air brakes",
+ *  "right trigger is blasters, left trigger thrusters", "keep X missles use Y for somethin else u decide"): LEFT STICK = where he flies (forward / back /
+ *  slide), RIGHT STICK = swivel + aim (blasters + missiles go where it points), A held = climb (no key: padinput.js puts it in
+ *  input.fly), R3 = HYPER LOOP (Sovereign's air strike; on a full bar it ends in the COSMIC STRIKE), Y = LAND (his old Y),
+ *  LB = BACK BLAST (Sovereign's LB = the area weapon).
+ *  The D-pad keeps the arrow keys, so every keyboard move (double-tap rolls, loops) is still there. */
 export const AIR = Object.freeze({
-  a: "Space", // hold = BOOST · double-tap on a full bar = MEGA BLAST
-  rt: "KeyL", // hold = PLASMA PUNCHES
-  lt: "KeyX", // hold = AIRBRAKE (flare + hover, then land)
+  rt: "KeyL", // hold = BLASTERS (plasma punches)
+  lt: "Space", // hold = THRUSTERS / BOOST · pull twice on a full bar = MEGA BLAST
+  b: "KeyX", // hold = AIRBRAKE
   x: "KeyE", // HEAT-SEEKING MISSILE (fires a picked-up pack weapon first, like E)
-  b: "KeyB", // BACK BLAST (blaster LV2+)
-  y: "KeyF", // LAND
+  y: "KeyF", // LAND (Y again on foot = fly)
+  lb: "KeyB", // BACK BLAST (blaster LV2+)
   rb: "KeyH", // SPECIAL (VLTRN8 / 3BIZZLE)
   view: "KeyT", // skip the tutorial
 });
+/** Flying, these buttons are not keys: A = climb (held), R3 = the HYPER LOOP (one press). */
+export const AIR_ACTS = Object.freeze({ a: "climb", r3: "loop" });
 
 /** Button -> the key it presses ON FOOT (FIGHT MODE). */
 export const FOOT = Object.freeze({
@@ -41,15 +54,52 @@ export const FOOT = Object.freeze({
   view: "KeyT",
 });
 
-/** The left stick / D-pad -> the arrow keys (the game steers digitally: ↑ dives, ↓ climbs, like the keys and the phone stick). */
+/** On foot + the D-pad in the air -> the arrow keys (digital, like the keys and the phone stick: ↑ dives, ↓ climbs). */
 export const DIRS = Object.freeze({ up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" });
 
-/** The key a button presses in this context (null = the button does nothing here). */
+/** The key a button presses in this context (null = the button does nothing here, or it is an AIR_ACTS action). */
 export function padKey(button, onFoot) {
   return (onFoot ? FOOT : AIR)[button] ?? null;
 }
 
-/** A snapshot of the pad: which buttons are down (triggers past PAD.trigger) and the left stick. Null when there is no pad. */
+/** A radial deadzone, rescaled so the push starts from zero just past it and never runs past 1 (Sovereign's radial). */
+export function radial(x, y, dead = PAD.dead) {
+  const m = Math.hypot(x, y);
+  if (!(m > dead)) return { x: 0, y: 0 };
+  const k = Math.min(1, (m - dead) / (1 - dead));
+  return { x: (x / m) * k, y: (y / m) * k };
+}
+
+/** The look stick: the deadzone, then a power curve on the push (direction kept) - Sovereign's lookCurve. */
+export function lookCurve(x, y, dead = PAD.dead, power = PAD.curve) {
+  const r = radial(x, y, dead);
+  const m = Math.hypot(r.x, r.y);
+  if (!m) return r;
+  const k = Math.pow(m, power) / m;
+  return { x: r.x * k, y: r.y * k };
+}
+
+/** The analog flight this frame (Sovereign Warfare's hands): mx = slide right (+) / left, my = forward (+) / back, lookX =
+ *  swivel right (+), lookY = nose UP (+) (stick up, like Sovereign's look - not the flight-sim flip the keys use), climb = A. */
+export function flyAxes(s, climbHeld) {
+  const move = radial(s.lx, s.ly);
+  const look = lookCurve(s.rx, s.ry);
+  return { mx: move.x, my: -move.y, lookX: look.x, lookY: -look.y, climb: climbHeld ? 1 : 0 };
+}
+
+/** A sideways flick of the left stick, with hysteresis: returns { armed side, edge } where edge = "left" / "right" on the frame
+ *  the stick crosses PAD.flickOn (two of them inside the double-tap window = the barrel roll, as on the keys / D-pad). */
+export function flickStep(prev, lx) {
+  const side = prev || null;
+  if (side === "left" && lx > -PAD.flickOff) return { side: null, edge: null };
+  if (side === "right" && lx < PAD.flickOff) return { side: null, edge: null };
+  if (side) return { side, edge: null };
+  if (lx <= -PAD.flickOn) return { side: "left", edge: "left" };
+  if (lx >= PAD.flickOn) return { side: "right", edge: "right" };
+  return { side: null, edge: null };
+}
+
+/** A snapshot of the pad: which buttons are down (triggers past PAD.trigger) and both sticks. Null when there is no pad. */
 export function readPad(gp) {
   if (!gp || !gp.connected) return null;
   const buttons = gp.buttons || [];
@@ -63,7 +113,7 @@ export function readPad(gp) {
   const ax = (i) => (Number.isFinite(axes[i]) ? axes[i] : 0);
   const held = {};
   for (const [name, i] of Object.entries(BTN)) held[name] = val(i) > (name === "lt" || name === "rt" ? PAD.trigger : 0.5);
-  return { id: gp.id || "", standard: gp.mapping === "standard", held, lx: ax(0), ly: ax(1) };
+  return { id: gp.id || "", standard: gp.mapping === "standard", held, lx: ax(0), ly: ax(1), rx: ax(2), ry: ax(3) };
 }
 
 /** Which buttons went down and which came up since the last read. */

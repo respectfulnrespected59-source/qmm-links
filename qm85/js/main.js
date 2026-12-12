@@ -24,6 +24,7 @@ import { garage, openGarage } from "./garage.js";
 import { COURSES } from "./race-courses.js";
 import { loadBests, fmtTime } from "./race.js";
 import { SpeedLines } from "./speed-fx.js";
+import { GRANNY_DOOR } from "./oakland-hood.js";
 import { ClipRecorder } from "./clip.js";
 import { boardSection, boardList, clipSection } from "./share-card.js";
 
@@ -290,7 +291,7 @@ pad.configure({
   togglePause,
   unlockAudio: () => { music.unlock(); sfx.unlock?.(); },
   status: () => (game.mode === "flight" && game.flight ? { shield: game.flight.shield, mega: Boolean(game.flight.mega?.busy), foot: Boolean(game.flight.fight?.active) } : null),
-  onConnect: (on) => hud.toast(on ? "CONTROLLER CONNECTED — A BOOST · RT FIRE · Y LAND · MENU PAUSE" : "CONTROLLER UNPLUGGED"),
+  onConnect: (on) => hud.toast(on ? "CONTROLLER CONNECTED — L STICK FLY · R STICK AIM · RT BLASTERS · LT THRUSTERS · B AIRBRAKE · X MISSILE · Y LAND" : "CONTROLLER UNPLUGGED"),
 });
 // The tab closed or the phone locked mid-mission: keep the run (a paused game is already saved).
 addEventListener("pagehide", () => {
@@ -354,6 +355,9 @@ function startFlight(zone = game.zone, resume = null, race = null) {
       if (kind === "strike") hud.toast("COSMIC PLASMA STRIKE");
       if (kind === "hyper") hud.toast("HYPER LOOP — PICK A DIRECTION");
       if (kind === "hyperBlast") hud.toast("BLAST OFF");
+      if (kind === "corkscrew") hud.toast("CORKSCREW BURST");
+      if (kind === "flipTurn") hud.toast("FLIP TURN");
+      if (kind === "gunslinger") hud.toast("GUNSLINGER — BLASTERS x1.6");
     },
     onMega: (kills) => hud.toast(kills ? `MEGA BLAST — ${kills} DOWN` : "MEGA BLAST"),
     warn: (text) => hud.toast(text),
@@ -366,6 +370,10 @@ function startFlight(zone = game.zone, resume = null, race = null) {
       if (flight?.arena.envScene && !jumped) setEnvironment(pmrem.fromScene(flight.arena.envScene)); // reflections follow the sky
     },
     onCheckpoint: (cp) => setTimeout(() => hud.toast(`CHECKPOINT: ${cp.phase}`), 2600),
+    onPortal: () => { // GRANDMA'S HOUSE -> Sovereign Warfare opened in its own tab: this run waits, paused (SW's QBA SLAM court did the same)
+      hud.toast("SOVEREIGN WARFARE · OPENING");
+      if (!game.paused) togglePause();
+    },
     onComms: (label, text, meta) => { // COPILOTS: the two bots you are NOT flying, on the feeds (comms.js)
       hud.comms(label, text, meta);
       sfx.comm();
@@ -470,12 +478,15 @@ function startFlight(zone = game.zone, resume = null, race = null) {
   game.tutorialForced = false;
 }
 
+const EAST_OAKLAND_X = 3300; // m east of 14th & Broadway: past Lake Merritt the gold arrow points to Grandma's house
+
 /** What the gold arrow points at, and its name: { pos, label } or null. */
 function waypointTarget(f) {
   const gate = f.race?.waypoint();
   if (gate) return { pos: gate, label: "NEXT GATE" };
   const boss = f.arenas?.waypoint(f.pos);
   if (boss) return { pos: boss, label: f.boss === f.arenas.priest && f.boss.shielded ? "RUNE PYLON" : f.boss?.name ?? "BOSS" };
+  if (f.arena.granny && f.pos.x > EAST_OAKLAND_X) return { pos: GRANNY_DOOR, label: "GRANDMA'S HOUSE" }; // down the corridor: her beam's way
   return f.mission?.target() ?? null;
 }
 
@@ -634,8 +645,9 @@ function tick() {
     input.endFrame();
     return;
   }
+  let simSkipped = false; // a hit-stop frame ran no sim: its taps (R3 loop, flicks, X missile) carry to the next frame, not the bin
   if (game.mode === "flight") {
-    game.flight.step(dt); // hit-stop + boss-death slow motion live in step()
+    simSkipped = game.flight.step(dt) === false; // hit-stop + boss-death slow motion live in step()
     const day = game.flight.day;
     if (day && scene.fog) { // night mode: haze and sky go deep blue-black, exposure lifts so the streets stay readable
       const movie = MOVIE && game.flight.arena.realistic === 1;
@@ -668,7 +680,7 @@ function tick() {
   const fast = f && !f.fight.active && !f.intro && !f.finale && !f.race?.holding ? f.speed : 0;
   film.uniforms.speed.value = speedLines.update(dt, fast);
   if (game.mode !== "loading") composer.render();
-  input.endFrame();
+  if (!simSkipped) input.endFrame();
 }
 
 // TITLE BEAT LOCK (owner 09-26: "tune them to bop on time to slap in the saddle"). art/beatlock/beatlock.py pinned

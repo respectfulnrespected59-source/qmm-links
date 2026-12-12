@@ -135,7 +135,7 @@ export class Maneuvers {
   #readTaps(ctx) {
     if (this.strike) return;
     for (const [dir, codes] of Object.entries(DIRS)) {
-      if (!input.pressed(...codes)) continue;
+      if (!input.pressed(...codes) && !input.acted(`flick-${dir}`)) continue; // the pad's left-stick flick: a tap that never steers
       if (ctx.noVertical && (dir === "up" || dir === "down") && !(ctx.t <= this.comboUntil)) continue; // hyper loop owns these
       const inCombo = ctx.t <= this.comboUntil && this.comboDir !== dir;
       if (inCombo) {

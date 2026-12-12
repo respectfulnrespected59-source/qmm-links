@@ -13,6 +13,8 @@ import { bakeStatic } from "./bake.js";
 import { addVehicles } from "./oakland-vehicles.js";
 import { cullingTiles } from "./oakland-lod.js";
 import { WAREHOUSE } from "./oakland-mission.js";
+import { loadEast, corridorOf, mergeEast, footDistance, inPlayArea as playable, homeYaw as yawHome } from "./oakland-east.js";
+import { buildGrannyHouse, clearGrannyLot } from "./oakland-hood.js";
 
 export const OAKLAND_RADIUS = 3800; // minimum play radius; widened to reach the Bay Bridge once the shoreline is known
 const ARENA_CLEAR = 170; // real buildings under the QMM Arena lot are cleared
@@ -156,6 +158,8 @@ export function buildOakland(root) {
   let updateTraffic = () => {};
   let arenaHit = () => false;
   let ticks = [];
+  let corridor = null; // EAST OAKLAND (12-11): the flatlands down to Grandma's corner, or null when its file is missing
+  let followPos = new THREE.Vector3(); // where the flight is (arena.follow), for the per-frame ticks that need it
   const index = (box) => {
     towers.push(box);
     const key = `${Math.floor(box.x / GRID)},${Math.floor(box.z / GRID)}`;
@@ -203,7 +207,8 @@ export function buildOakland(root) {
     ready: Promise.all([
       fetch("assets/oakland.json").then((r) => r.json()),
       new Promise((resolve) => new THREE.TextureLoader().load("assets/art/qmm_seal.png", resolve, undefined, () => resolve(null))),
-    ]).then(async ([city, seal]) => {
+      loadEast(),
+    ]).then(async ([city, seal, east]) => {
       const timings = {}; // boot profile (owner 09-24: 'boots up REALLY SLOWLY'): ms per build stage
       let lapT = performance.now();
       const lap = (name) => { const now = performance.now(); timings[name] = Math.round(now - lapT); lapT = now; };
@@ -212,8 +217,6 @@ export function buildOakland(root) {
       const ARENA_AT = [1750, 1850];
       city.buildings = city.buildings.filter((b) => Math.hypot(b.p[0][0] - ARENA_AT[0], b.p[0][1] - ARENA_AT[1]) > ARENA_CLEAR
         && Math.hypot(b.p[0][0] - WAREHOUSE.x, b.p[0][1] - WAREHOUSE.z) > WAREHOUSE.clear); // the QMM Warehouse lot
-      arena.roads = city.roads;
-      waterPolys = city.water;
       const bounds = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
       for (const b of city.buildings) { // a loop, not Math.min(...all): 150k+ coords overflow the call stack
         for (const [x, z] of b.p) {
@@ -227,6 +230,18 @@ export function buildOakland(root) {
       arena.shoreX = shoreX; // the water wake needs to know where the Bay begins
       const hillsX = bounds.maxX + 250;
       arena.radius = Math.max(OAKLAND_RADIUS, -shoreX + 1900); // the Bay Bridge must stay reachable
+      // ONE BIG CITY (owner 12-11): East Oakland joins AFTER downtown's bounds are known - the Bay, the hills' downtown foot and the
+      // old filler ring stay where they were; the corridor carves its own way through the hills down to 90th & Olive
+      const downtownRoads = city.roads; // traffic stays downtown: its fleet is a fixed size, spread over the corridor it thins out
+      corridor = corridorOf(east);
+      arena.corridor = corridor;
+      if (corridor) {
+        const merged = mergeEast(city, east);
+        city = { ...merged, buildings: clearGrannyLot(merged.buildings) }; // her lot stays clear (SW: OSM has nothing on it)
+      }
+      arena.roads = city.roads;
+      waterPolys = city.water;
+      const foot = footDistance(corridor, hillsX);
       lap("render");
       const look = await renderRealisticOakland(world, city, arena.radius, { shoreX });
       arena.envScene = look.envScene;
@@ -236,11 +251,11 @@ export function buildOakland(root) {
       const water = await waterMaterial();
       bay(world, shoreX, water.mat);
       if (look.waterMesh) look.waterMesh.material = water.mat; // lake + estuary ripple with the Bay
-      hills(world, hillsX);
+      hills(world, hillsX, foot);
       sfSkyline(world, look.textures.glass);
       const drift = clouds(root, look.sunDir); // clouds drift: kept out of the baked world
       lap("prefiller");
-      const filler = fillerCity(world, { bounds, shoreX, hillsX, avoid: [[...marks.arenaPos, 260]], lowTex: look.textures.lowrise, midTex: look.textures.midrise });
+      const filler = fillerCity(world, { bounds, shoreX, hillsX, foot, corridor, avoid: [[...marks.arenaPos, 260]], lowTex: look.textures.lowrise, midTex: look.textures.midrise });
       lap("filler");
       const marked = roadMarkings(world, city.roads, mergeGeometries);
       lap("markings");
@@ -268,6 +283,13 @@ export function buildOakland(root) {
         indexGround(wbox);
       }
       ticks = [(dt) => water.tick(dt), (dt) => drift(dt), (dt, t) => blink(t), (dt, t) => signals(t)];
+      if (corridor) { // GRANDMA'S HOUSE at 1975 90th Ave: baked with the city; her gold beam stays live (it fades as he lands)
+        const granny = buildGrannyHouse(world, root);
+        index(granny.collider);
+        indexGround(granny.collider);
+        ticks.push((dt) => granny.tick(dt, followPos));
+        arena.granny = true;
+      }
       arena.follow = look.follow;
       arena.setTime = look.setTime;
       lap("details");
@@ -293,7 +315,7 @@ export function buildOakland(root) {
       const lining = streetTreeSpots(city.roads, (p) => arena.groundBlocked(p) || arena.isWater(p.x, p.z), STREET_TREES);
       Object.assign(marks.stats, { streetTrees: trees(root, { trees: lining, parks: [], water: [] }, { shadows: false }) });
       lap("trees");
-      const traffic = await addVehicles(root, city.roads, (p) => arena.groundBlocked(p));
+      const traffic = await addVehicles(root, downtownRoads, (p) => arena.groundBlocked(p));
       updateTraffic = traffic.update;
       arena.setTraffic = traffic.setDensity;
       arena.vehicleAt = traffic.vehicleAt ?? (() => null);
@@ -309,6 +331,7 @@ export function buildOakland(root) {
       const lod = cullingTiles(root); // AFTER everything static is in: split city-wide meshes into culling tiles
       Object.assign(marks.stats, { lodSplit: lod.stats.split, lodTiles: lod.stats.tiles });
       arena.follow = (pos) => {
+        followPos = pos;
         look.follow(pos);
         lod.update(pos);
         traffic.setFocus?.(pos);
@@ -359,6 +382,14 @@ export function buildOakland(root) {
     groundBlocked(pos) {
       if (arenaHit(new THREE.Vector3(pos.x, 1, pos.z))) return true;
       return Boolean(lookup(ground, pos, (t) => Math.abs(pos.x - t.x) < t.hw + 0.3 && Math.abs(pos.z - t.z) < t.hd + 0.3 && inside(pos.x, pos.z, t.p)));
+    },
+    /** EAST OAKLAND (12-11): inside downtown's circle OR down the corridor to 90th & Olive = still on the map. */
+    inPlayArea(x, z) {
+      return playable(corridor, arena.radius, x, z);
+    },
+    /** The heading back onto the map from (x, z): toward downtown, or the nearest stretch of the corridor. */
+    homeYaw(x, z) {
+      return yawHome(corridor, x, z);
     },
     isWater(x, z) {
       return waterPolys.some((w) => inside(x, z, w));

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { sfx } from "./audio.js";
 import { dataDrive, battlePart } from "./oakland-mission.js";
 import { plateMaterial, goldMaterial, chromeMaterial, emberMaterial, chevronGeometry } from "./armor-parts.js";
+import { kitPart } from "./armor-kit.js";
 
 export const UNLOCK_KEY = "qm85_battle_body";
 export const SKIN_KEY = "qm85_skin";
@@ -136,6 +137,16 @@ function addPiece(pilot, st, piece) {
     parent.add(mesh);
     return mesh;
   };
+  // 12-11: the sculpted kit part (armor-kit.js) fitted into the box the procedural piece below it filled; null = no kit,
+  // and the procedural piece is built as before.
+  const slots = { PLATE: plate, PACK: packPlate, GOLD: gold, ACCENT: accent, CHROME: chrome };
+  const kit = (parent, name, [x, y, z], [w, h, d], emberOpacity, rotX = 0) => {
+    const g = kitPart(name, new THREE.Vector3(x, y, z), new THREE.Vector3(w, h, d), slots, st.lights, () => emberMaterial(emberOpacity));
+    if (!g) return null;
+    g.rotation.x = rotX;
+    parent.add(g);
+    return g;
+  };
   const cx = (box.min.x + box.max.x) / 2;
   const cz = (box.min.z + box.max.z) / 2;
   const front = box.max.z;
@@ -144,6 +155,7 @@ function addPiece(pilot, st, piece) {
   if (piece === "core") { // abdominal chevron plate under the QMM badge, gold rim, ember reactor slit
     const y = bottom + H * 0.14;
     const z = front - H * 0.012;
+    if (kit(bot, "core", [cx, y - H * 0.028, z - H * 0.005], [size.x * 0.56, H * 0.226, H * 0.04], 0.5, 0.15)) return;
     at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.5, H * 0.15, H * 0.05, H * 0.03), plate), cx, y, z).rotation.x = 0.15;
     at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.56, H * 0.17, H * 0.056, H * 0.02), gold), cx, y, z - H * 0.01).rotation.x = 0.15;
     const slit = at(bot, new THREE.Mesh(new THREE.BoxGeometry(H * 0.02, H * 0.1, H * 0.01), emberMaterial(0.5)), cx, y, front + H * 0.01);
@@ -159,10 +171,13 @@ function addPiece(pilot, st, piece) {
       const r = Math.max(ab.max.x - ab.min.x, ab.max.z - ab.min.z) / 2 || H * 0.1;
       const ax = (ab.min.x + ab.max.x) / 2;
       const az = (ab.min.z + ab.max.z) / 2;
-      at(arm, new THREE.Mesh(new THREE.CylinderGeometry(r * 1.08, r * 1.0, len * 0.28, 6), plate), ax, -len * 0.62, az);
-      at(arm, new THREE.Mesh(new THREE.CylinderGeometry(r * 1.12, r * 1.12, len * 0.04, 6), gold), ax, -len * 0.5, az);
       const bx = ax + side * r * 0.95; // the barrel rides the outside of the forearm, muzzle just past the knuckles
       const by = -len * 0.5;
+      const sleeve = kit(arm, "sleeve", [ax, -len * 0.62, az], [r * 2.24, len * 0.3, r * 2.24], 0.45);
+      const gun = sleeve && kit(arm, "blaster", [bx, by - len * 0.295, az], [r * 0.8, len * 0.59, r * 0.8], 0.4, Math.PI); // muzzle down the arm
+      if (gun) return;
+      at(arm, new THREE.Mesh(new THREE.CylinderGeometry(r * 1.08, r * 1.0, len * 0.28, 6), plate), ax, -len * 0.62, az);
+      at(arm, new THREE.Mesh(new THREE.CylinderGeometry(r * 1.12, r * 1.12, len * 0.04, 6), gold), ax, -len * 0.5, az);
       at(arm, new THREE.Mesh(barrel(len * 0.58, r * 0.32), chrome), bx, by, az).rotation.x = Math.PI; // fat + chrome (owner)
       at(arm, new THREE.Mesh(new THREE.BoxGeometry(r * 0.14, len * 0.4, r * 0.12), gold), bx + side * r * 0.3, by - len * 0.25, az); // sight rail
       at(arm, new THREE.Mesh(new THREE.CylinderGeometry(r * 0.4, r * 0.4, len * 0.04, 12), gold), bx, by - len * 0.55, az); // muzzle ring
@@ -170,22 +185,27 @@ function addPiece(pilot, st, piece) {
     });
   } else if (piece === "wings") { // brow fairing (eyes clear underneath) + the backpack with its fold-out wings
     const y = top - H * 0.24;
-    at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.62, H * 0.07, H * 0.03, H * 0.02), plate), cx, y, front - H * 0.03).rotation.x = -0.3;
-    at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.66, H * 0.085, H * 0.034, H * 0.012), gold), cx, y, front - H * 0.04).rotation.x = -0.3;
+    if (!kit(bot, "brow", [cx, y - H * 0.017, front - H * 0.035], [size.x * 0.66, H * 0.12, H * 0.03], 0.5, -0.3)) {
+      at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.62, H * 0.07, H * 0.03, H * 0.02), plate), cx, y, front - H * 0.03).rotation.x = -0.3;
+      at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.66, H * 0.085, H * 0.034, H * 0.012), gold), cx, y, front - H * 0.04).rotation.x = -0.3;
+    }
     st.brow = { y: y - H * 0.05, z: front - H * 0.02, w: size.x * 0.5 };
     // the pack: a low chevron slab on the upper back (thin toward the camera), gold rim, ember vent
     const back = box.min.z;
     const py = bottom + H * 0.3;
-    const packMesh = at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.3, H * 0.2, H * 0.03, H * 0.055), packPlate), cx, py, back - H * 0.02);
-    packMesh.rotation.y = Math.PI; // the V faces out the back
-    at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.33, H * 0.22, H * 0.033, H * 0.03), gold), cx, py, back - H * 0.01).rotation.y = Math.PI;
-    st.lights.push(at(bot, new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.16, H * 0.012, H * 0.01), emberMaterial(0.45)), cx, py - H * 0.06, back - H * 0.05));
+    if (!kit(bot, "pack", [cx, py - H * 0.016, back - H * 0.035], [size.x * 0.34, H * 0.25, H * 0.07], 0.45)) {
+      const packMesh = at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.3, H * 0.2, H * 0.03, H * 0.055), packPlate), cx, py, back - H * 0.02);
+      packMesh.rotation.y = Math.PI; // the V faces out the back
+      at(bot, new THREE.Mesh(chevronGeometry(size.x * 0.33, H * 0.22, H * 0.033, H * 0.03), gold), cx, py, back - H * 0.01).rotation.y = Math.PI;
+      st.lights.push(at(bot, new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.16, H * 0.012, H * 0.01), emberMaterial(0.45)), cx, py - H * 0.06, back - H * 0.05));
+    }
     // wings: thin swept planforms in the bot's X/Y plane (level with him in flight), hinged at the pack's sides
     st.wings = [-1, 1].map((side) => {
       const hinge = new THREE.Group();
       hinge.position.set(cx + side * size.x * 0.12, py + H * 0.02, back - H * 0.04);
       hinge.scale.x = side; // one planform, mirrored (three.js flips the winding for a negative scale)
       bot.add(hinge);
+      if (kit(hinge, "wing", [H * 0.23, -H * 0.01, 0], [H * 0.46, H * 0.2, H * 0.026], 0.45)) return hinge; // airfoil + gold leading edge
       hinge.add(new THREE.Mesh(wingGeometry(H), packPlate));
       const pin = new THREE.Mesh(new THREE.BoxGeometry(H * 0.46, H * 0.012, H * 0.016), gold); // leading-edge pinline
       pin.position.set(H * 0.23, H * 0.06, 0);
@@ -195,8 +215,10 @@ function addPiece(pilot, st, piece) {
     });
     // thin-tipped thruster exhaust off the bottom of the pack (owner): chrome nozzle tapering to a point, ember plume
     const nz = back - H * 0.05;
-    at(bot, new THREE.Mesh(new THREE.CylinderGeometry(H * 0.045, H * 0.012, H * 0.18, 12).translate(0, -H * 0.09, 0), chrome), cx, py - H * 0.1, nz);
-    at(bot, new THREE.Mesh(new THREE.CylinderGeometry(H * 0.05, H * 0.05, H * 0.014, 12), gold), cx, py - H * 0.1, nz); // collar
+    if (!kit(bot, "nozzle", [cx, py - H * 0.185, nz], [H * 0.1, H * 0.19, H * 0.1], 0.5)) {
+      at(bot, new THREE.Mesh(new THREE.CylinderGeometry(H * 0.045, H * 0.012, H * 0.18, 12).translate(0, -H * 0.09, 0), chrome), cx, py - H * 0.1, nz);
+      at(bot, new THREE.Mesh(new THREE.CylinderGeometry(H * 0.05, H * 0.05, H * 0.014, 12), gold), cx, py - H * 0.1, nz); // collar
+    }
     if (pack.lotus) { // VLTRN8: the nozzle blooms a lotus like her shield — two rings of petals around the collar
       const petal = new THREE.MeshStandardMaterial({ color: 0xff8ae6, emissive: 0xff2fb0, emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.5 });
       for (const [n, ring, tilt] of [[8, H * 0.06, 0.55], [6, H * 0.04, 0.95]]) {
@@ -226,6 +248,12 @@ function addPiece(pilot, st, piece) {
   } else if (piece === "launcher") { // wing hardware: a laser barrel at each tip, twin missile tubes mid-wing; body complete
     st.pods = [];
     for (const hinge of st.wings ?? []) {
+      const laser = kit(hinge, "laser", [H * 0.4, H * 0.0625, 0], [H * 0.04, H * 0.25, H * 0.04], 0.4); // tip laser, +Y = ahead
+      const kitPod = laser && kit(hinge, "pod", [H * 0.22, H * 0.012, -H * 0.02], [H * 0.074, H * 0.144, H * 0.034], 0.4);
+      if (kitPod) {
+        st.pods.push(kitPod); // flight.js: missiles leave the wings, alternating sides
+        continue;
+      }
       const b = new THREE.Mesh(barrel(H * 0.24, H * 0.014), sleek); // tip laser, pointing +Y = ahead in flight
       b.position.set(H * 0.4, -H * 0.06, 0);
       hinge.add(b);
@@ -280,26 +308,31 @@ function addPiece(pilot, st, piece) {
       st.packTop = { kind: "laser", mesh: cannon };
     } else {
       const round = new THREE.Group();
-      round.add(new THREE.Mesh(new THREE.CylinderGeometry(H * 0.03, H * 0.03, H * 0.22, 12), chrome));
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(H * 0.03, H * 0.09, 12), accent);
-      nose.position.y = H * 0.155;
-      round.add(nose);
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.031, H * 0.031, H * 0.02, 12), emberMaterial(0.6)); // ember stripe
-      band.position.y = H * 0.09;
-      round.add(band);
-      st.lights.push(band);
-      for (let i = 0; i < 4; i++) { // tail fins
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(H * 0.006, H * 0.05, H * 0.03), accent);
-        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-        fin.position.set(Math.cos(a) * H * 0.038, -H * 0.085, Math.sin(a) * H * 0.038);
-        fin.rotation.y = -a;
-        round.add(fin);
-      }
+      if (!kit(round, "rocket", [0, H * 0.045, 0], [H * 0.1, H * 0.31, H * 0.1], 0.6)) procRocket(round, H, chrome, accent, st.lights);
       at(bot, round, cx, py + H * 0.03, rz - H * 0.038);
       st.packTop = { kind: "rocket", mesh: round }; // flight.js: launches from here, hides it while the next one loads
     }
     for (const l of st.lights) l.material.opacity = 1;
     if (st.brow) at(bot, new THREE.Mesh(new THREE.BoxGeometry(st.brow.w, H * 0.007, H * 0.01), emberMaterial(0.9)), cx, st.brow.y, st.brow.z);
+  }
+}
+
+/** The procedural pack rocket (no kit): chrome body, accent nose + fins, an ember band. Axis +Y. */
+function procRocket(round, H, chrome, accent, lights) {
+  round.add(new THREE.Mesh(new THREE.CylinderGeometry(H * 0.03, H * 0.03, H * 0.22, 12), chrome));
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(H * 0.03, H * 0.09, 12), accent);
+  nose.position.y = H * 0.155;
+  round.add(nose);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.031, H * 0.031, H * 0.02, 12), emberMaterial(0.6)); // ember stripe
+  band.position.y = H * 0.09;
+  round.add(band);
+  lights.push(band);
+  for (let i = 0; i < 4; i++) { // tail fins
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(H * 0.006, H * 0.05, H * 0.03), accent);
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    fin.position.set(Math.cos(a) * H * 0.038, -H * 0.085, Math.sin(a) * H * 0.038);
+    fin.rotation.y = -a;
+    round.add(fin);
   }
 }
 

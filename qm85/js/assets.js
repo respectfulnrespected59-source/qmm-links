@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { markShared } from "./dispose.js";
+import { loadArmorKit } from "./armor-kit.js";
 
 // story mode retired 09-24: only the flight cast loads now. 09-25: Rob's 3BIZZLE + Mahal's VLTRN8 as QM85-family mini
 // bots on the same limb-split rig (they replaced the full-size KayKit-rigged VLTRNs).
@@ -11,8 +12,9 @@ const cache = new Map();
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   let done = 0;
-  await Promise.all(
-    NAMES.map(async (name) => {
+  await Promise.all([
+    loadArmorKit(), // the sculpted battle-armour parts (12-11); a failure falls back to the procedural pieces
+    ...NAMES.map(async (name) => {
       const gltf = await loader.loadAsync(`assets/${name}.glb`);
       gltf.scene.traverse((o) => {
         if (o.isMesh) {
@@ -25,7 +27,7 @@ export async function loadAssets(onProgress) {
       done += 1;
       onProgress?.(done / NAMES.length);
     }),
-  );
+  ]);
 }
 
 /** A fresh copy of a model. `ownMaterials` gives it private materials it can fade or tint. */
