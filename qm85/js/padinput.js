@@ -25,7 +25,7 @@ let prev = null;
 let dirs = null;
 let downAs = {}; // button -> the key it pressed when it went down (released with it, whatever the context is by then)
 let keys = new Set(); // the keys the pad holds in input.js right now
-let flick = null; // the left stick's armed side for the barrel-roll flick
+let flick = null; // the fly (RIGHT) stick's armed side for the barrel-roll flick
 let climbBlocked = false; // an A still down from a card / PAUSED doesn't climb until it comes up once (like boost never carries)
 let wasPlaying = false;
 let focus = null;
@@ -158,14 +158,14 @@ function play(s, e, entering) {
       quiet.add(k);
     }
   }
-  // AIR (Sovereign's hands): the left stick flies him through input.fly, so only the D-pad is arrows; ON FOOT the stick is too
+  // AIR: the sticks fly him through input.fly (12-12: LEFT swivels + aims, RIGHT flies), so only the D-pad is arrows; ON FOOT the stick is too
   dirs = air ? stickDirs(dirs, 0, 0, s.held) : stickDirs(dirs, s.lx, s.ly, s.held);
   if (entering) for (const code of heldKeys({}, dirs)) quiet.add(code);
   const next = heldKeys(downAs, dirs);
   if (air) {
     if (entering && s.held.a) climbBlocked = true;
     if (!s.held.a) climbBlocked = false;
-    const f = flickStep(flick, s.lx);
+    const f = flickStep(flick, s.rx); // the fly stick (RIGHT since 12-12) - a hard swivel on the left never rolls him
     flick = f.side;
     if (f.edge) input.act(`flick-${f.edge}`); // a tap toward the double-tap roll - an action, not an arrow, so it never steers
     input.setFly(inUse ? flyAxes(s, s.held.a && !climbBlocked) : null);

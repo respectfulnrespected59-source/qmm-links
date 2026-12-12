@@ -10,6 +10,7 @@ import { PowerUps } from "./flight-powerups.js";
 import { WAVE_LINEUPS, lineupNames, MID_BOSS } from "./flight-factions.js";
 import { EnemySwarm } from "./flight-enemies.js";
 import { Pilot, PILOT_LOOKS } from "./flight-pilot.js";
+import { eyeBeamStep } from "./flight-eyebeam.js";
 import { MegaBlast } from "./flight-mega.js";
 import { Maneuvers } from "./flight-moves.js";
 import { Missiles } from "./flight-missiles.js";
@@ -96,20 +97,21 @@ const LASER_LIFE = 0.9;
 const AIM_CONE = Math.cos(THREE.MathUtils.degToRad(7));
 const MAX_SHIELD = 6; // base; the garage's ARMOR PLATING adds to it per run (this.maxShield)
 const INVULN = 0.7;
+const HOVER_CAM = { up: 0.55, back: 0.9 }; // m the lens rises / eases back at a full hover (Sovereign's chase sits higher)
 const SHOULDER = new THREE.Vector3(-0.38, 0.45, -1.75); // behind his right shoulder (his right = -X), feet toward us; owner 09-24: a little tighter for precise control
 const DOUBLE_TAP = 0.3;
 const TWIRL_TIME = 0.55; // one stylish barrel roll on a hard dive or climb
 const TWIRL_TRIGGER = 0.8; // fraction of max pitch that counts as "hard"
 const TWIRL_REARM = 0.45; // level out past this pitch before the next twirl
 const MEGA_READY = 0.97;
-// THE CONTROLLER, SOVEREIGN WARFARE'S HANDS (owner 12-10/12-11; input.fly from padinput.js): the right stick swivels + aims (faster
-// than the keys' turn, like Sovereign's look), the left stick flies him - forward = cruise, centred = a hover glide, back = ease
+// THE CONTROLLER, SOVEREIGN WARFARE'S HANDS (owner 12-10/12-11; input.fly from padinput.js): the LEFT stick (swapped 12-12) swivels + aims (faster
+// than the keys' turn, like Sovereign's look), the RIGHT stick flies him - forward = cruise, centred = a hover glide, back = ease
 // backwards, sideways = slide - and A climbs. The keys / phone stick are untouched (input.fly is null for them).
 const PAD_FLY = {
-  turn: 1.5, // x the keys' full turn at full right stick
+  turn: 1.5, // x the keys' full turn at full left (aim) stick
   pitch: 1.2, // x the keys' pitch rate
-  side: 0.75, // slide speed at full left stick sideways, x cruise
-  back: 0.45, // backwards at full left stick down, x cruise
+  side: 0.75, // slide speed at full right (fly) stick sideways, x cruise
+  back: 0.45, // backwards at full right (fly) stick down, x cruise
   climb: 11, // m/s up with A held (Sovereign's climbV)
   slideRate: 4, // 1/s: the slide / climb ease in and out
 };
@@ -408,6 +410,7 @@ export class FlightBattle {
       this.fight.tryLand(); // F near the street
     }
     if (!this.backBlast.active) this.#shoot(dt);
+    eyeBeamStep(this, dt, this.stealth ? 0xffffff : THRUSTERS[this.thrust].color); // hold L3 / V: the EYE BEAMS (12-12)
     if (this.pilot.isVltrn) this.#special(dt);
     this.#cannon();
     this.#updateLasers(dt);
@@ -464,7 +467,7 @@ export class FlightBattle {
     const keyTurn = (input.held("KeyA", "ArrowLeft") ? 1 : 0) - (input.held("KeyD", "ArrowRight") ? 1 : 0);
     // Flight-sim stick (owner 09-24): UP pushes the nose DOWN (dive), DOWN pulls it UP (climb).
     const keyClimb = (input.held("KeyS", "ArrowDown") ? 1 : 0) - (input.held("KeyW", "ArrowUp") ? 1 : 0);
-    // the pad's right stick (Sovereign's look): right = swivel right, UP = nose up; the D-pad's arrows add on top
+    // the pad's LEFT stick since 12-12 (Sovereign's look): right = swivel right, flight sim (12-12): UP = dive, DOWN = climb; the D-pad's arrows add on top
     const pad = input.fly;
     const turn = pad ? THREE.MathUtils.clamp(keyTurn - pad.lookX * PAD_FLY.turn, -PAD_FLY.turn, PAD_FLY.turn) : keyTurn;
     const climb = pad ? THREE.MathUtils.clamp(keyClimb + pad.lookY * PAD_FLY.pitch, -PAD_FLY.pitch, PAD_FLY.pitch) : keyClimb;
@@ -479,7 +482,7 @@ export class FlightBattle {
     // Owner 09-24: a held climb goes all the way over — full loops (hold W) and outside loops (hold S).
     this.pitch += this.pitchRate * dt;
     this.pitch = Math.atan2(Math.sin(this.pitch), Math.cos(this.pitch)); // keep in (-π, π]
-    // the right stick aims and HOLDS where it was left (Sovereign's look) and never carries him over the top - full loops stay
+    // the left stick aims and HOLDS where it was left (Sovereign's look) and never carries him over the top - full loops stay
     // on the keys / D-pad and R3's HYPER LOOP
     if (pad && !keyClimb && Math.abs(pitch0) <= PITCH_MAX) this.pitch = THREE.MathUtils.clamp(this.pitch, -PITCH_MAX, PITCH_MAX);
     const level = !climb && (!pad || this.braking); // the pad holds its aim; the brake still levels him fast
@@ -562,7 +565,7 @@ export class FlightBattle {
     this.fuel = boosting ? Math.max(0, this.fuel - drain * dt) : Math.min(1, this.fuel + FUEL_REGEN * this.fuelRegenK * dt);
     const pad = input.fly;
     let top = this.braking ? BRAKE_SPEED : (boosting ? lv.boost * (this.stealth ? STEALTH.speed : 1) : lv.cruise) * this.stats0.speed;
-    // the pad's left stick is the throttle (Sovereign's fly-where-you-look): centred = a hover glide, full forward = cruise; the
+    // the pad's RIGHT stick (12-12) is the throttle (Sovereign's fly-where-you-look): centred = a hover glide, full forward = cruise; the
     // boost (LT / L3) always runs flat out
     if (pad && !this.braking && !boosting) top = BRAKE_SPEED + (top - BRAKE_SPEED) * Math.max(0, pad.my);
     this.blastT = this.braking ? 0 : Math.max(0, this.blastT - dt); // the brake also kills a hyper blast
@@ -608,14 +611,35 @@ export class FlightBattle {
         this.hooks.onMega(kills);
       },
     });
+    const hover = this.#hoverPose(dt, lv);
     this.pilot.update(dt, {
-      pos: this.pos, yaw: this.yaw, pitch: this.pitch, bank: this.bank, boosting: boosting || this.mega.busy || this.backBlast.active, braking: this.braking,
+      run: hover.run, climbV: hover.climbV,
+      pos: this.pos, yaw: this.yaw, pitch: this.pitch, bank: this.bank + hover.bank, boosting: boosting || this.mega.busy || this.backBlast.active, braking: this.braking,
       thrustColor: this.stealth ? 0xffffff : lv.color, stealth: this.stealth, upright: this.backBlast.active || this.stunts.upright,
       spin: (spin + this.twirlAngle + this.moves.spin + this.stunts.spin) * (this.stats0.style ? 2 : 1) + this.backBlast.angle, t: this.t, blink: this.invuln > 0 && Math.floor(this.invuln * 14) % 2 === 1,
       swagger: this.stats0.style && !boosting && !this.braking,
     });
     this.#showOff();
     this.invuln = Math.max(0, this.invuln - dt);
+  }
+
+  /** THE HOVER (owner 12-12, Sovereign Warfare's fliers): how much he is really FLYING this frame (0 = hovering upright, 1 =
+   *  the lay), the climb he leans back from, and the bank into a slide. A move that owns him (boost, strike, loop) is full flight. */
+  #hoverPose(dt, lv) {
+    const cruise = lv.cruise * this.stats0.speed;
+    const flat = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
+    const ahead = this.vel.dot(flat);
+    const owned = this.boosting || this.striking || this.hyper.active || this.blastT > 0 || this.mega.busy || this.moves.busy;
+    const want = owned ? 1 : THREE.MathUtils.clamp((ahead - BRAKE_SPEED) / Math.max(1, cruise - BRAKE_SPEED), 0, 1);
+    this.hoverRun = THREE.MathUtils.damp(this.hoverRun ?? want, want, 4, dt);
+    const slide = this.padSlideV ? this.padSlideV.dot(right) : 0;
+    const back = Math.min(0, ahead); // easing backwards leans him back like a climb
+    return {
+      run: this.hoverRun,
+      climbV: (this.padSlideV?.y ?? 0) - back * 0.8,
+      bank: 0.5 * THREE.MathUtils.clamp(slide / Math.max(1, cruise * PAD_FLY.side), -1, 1),
+    };
   }
 
   /** 3BIZZLE's hip-hop flair: when a roll / twirl / hyper loop lands, he flexes (arms up) and the crowd hears a scratch. */
@@ -649,7 +673,7 @@ export class FlightBattle {
     this.vel.copy(this.driftVel);
   }
 
-  /** The pad's slide (left stick sideways / back) + A's climb, on top of the heading's velocity; eased, and dropped while a
+  /** The pad's slide (right stick sideways / back) + A's climb, on top of the heading's velocity; eased, and dropped while a
    *  scripted move (strike, loop, back blast, MEGA) owns him. */
   #padSlide(dt, lv) {
     this.padSlideV ??= new THREE.Vector3();
@@ -1093,7 +1117,8 @@ export class FlightBattle {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-this.pitch, this.yaw, this.bank * 0.25, "YXZ")); // full pitch: stays behind him through a loop
     const drift = this.hyper.cam; // hyper loop: QM3D-Racing-style drift cam — pulls wide, swings out, lags behind
     const pull = this.moves.busy ? 2.4 : 1 + drift * 0.9; // widen out so the whole comet / loop reads
-    const offset = SHOULDER.clone().multiplyScalar(pull).add(new THREE.Vector3(-drift * 2.0, drift * 0.8, 0));
+    const hov = 1 - (this.hoverRun ?? 1); // THE HOVER (12-12): stood up, he'd sit in the reticle - the lens rises and eases back
+    const offset = SHOULDER.clone().multiplyScalar(pull).add(new THREE.Vector3(-drift * 2.0 - hov * 0.12, drift * 0.8 + hov * HOVER_CAM.up, -hov * HOVER_CAM.back));
     const want = this.pos.clone().add(offset.applyQuaternion(q));
     // BACK BLAST: pull wide and ORBIT with the spin (a little ahead of him so you see the fists firing outward)
     const orbit = this.backBlast.cam;

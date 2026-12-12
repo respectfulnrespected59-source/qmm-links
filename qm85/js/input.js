@@ -44,8 +44,8 @@ export const input = {
   },
   held: (...codes) => codes.some((c) => held.has(c)),
   pressed: (...codes) => codes.some((c) => pressed.has(c)),
-  /** Controller, SOVEREIGN WARFARE flight (owner 12-10): { mx, my, lookX, lookY, climb } - left stick = where he flies
-   *  (my forward / back, mx slide), right stick = swivel + aim (lookX turn, lookY nose up / down), climb = A up / B down.
+  /** Controller, SOVEREIGN WARFARE flight (owner 12-10): { mx, my, lookX, lookY, climb } - RIGHT stick (12-12 swap) = where he flies
+   *  (my forward / back, mx slide), LEFT stick = swivel + aim (lookX turn, lookY nose up / down), climb = A up / B down.
    *  null = keys / touch steer as always. Set by padinput.js every frame it flies him; frozen so no reader can bend it. */
   setFly(v) {
     fly = v ? Object.freeze({ ...v }) : null;

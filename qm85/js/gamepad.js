@@ -16,7 +16,7 @@ export const PAD = {
   navRepeat: 0.28, // s between menu steps while the stick is held over
   cardGrace: 0.35, // s a card that comes up out of play takes no A - he was mashing boost when he died
   dead: 0.16, // radial stick deadzone for the analog flight (Sovereign's: a worn Xbox stick rests 0.08-0.12 off centre)
-  curve: 2, // the right stick's response: a power curve, so a small push is a fine aim (Sovereign's / CoD's feel)
+  curve: 2, // the aim (LEFT) stick's response: a power curve, so a small push is a fine aim (Sovereign's / CoD's feel)
   flickOn: 0.6, // a left-stick flick sideways past this...
   flickOff: 0.35, // ...re-arms under this: two flicks inside the double-tap window = a BARREL ROLL
   wake: 0.5, // a stick pushed past this puts the pad in his hands
@@ -38,6 +38,7 @@ export const AIR = Object.freeze({
   lb: "KeyB", // BACK BLAST (blaster LV2+)
   rb: "KeyH", // SPECIAL (VLTRN8 / 3BIZZLE)
   view: "KeyT", // skip the tutorial
+  l3: "KeyV", // hold = EYE BEAMS (owner 12-12: "add eye beam ability like on sovereign warfare") - click the aim stick, burn where it looks
 });
 /** Flying, these buttons are not keys: A = climb (held), R3 = the HYPER LOOP (one press). */
 export const AIR_ACTS = Object.freeze({ a: "climb", r3: "loop" });
@@ -80,14 +81,16 @@ export function lookCurve(x, y, dead = PAD.dead, power = PAD.curve) {
 }
 
 /** The analog flight this frame (Sovereign Warfare's hands): mx = slide right (+) / left, my = forward (+) / back, lookX =
- *  swivel right (+), lookY = nose UP (+) (stick up, like Sovereign's look - not the flight-sim flip the keys use), climb = A. */
+ *  swivel right (+), lookY = nose UP (+) (FLIGHT SIM, owner 12-12: "down initiates climb, and up it dive" - LEFT stick DOWN climbs, UP dives, like the keys), climb = A. */
 export function flyAxes(s, climbHeld) {
-  const move = radial(s.lx, s.ly);
-  const look = lookCurve(s.rx, s.ry);
-  return { mx: move.x, my: -move.y, lookX: look.x, lookY: -look.y, climb: climbHeld ? 1 : 0 };
+  // owner 12-12: "left stick should be steering and right stick the swivvel, just switch them" - LEFT stick = swivel + aim,
+  // RIGHT stick = fly (forward / back / slide). The flick (barrel roll) rides the fly stick: padinput.js passes s.rx.
+  const move = radial(s.rx, s.ry);
+  const look = lookCurve(s.lx, s.ly);
+  return { mx: move.x, my: -move.y, lookX: look.x, lookY: look.y, climb: climbHeld ? 1 : 0 };
 }
 
-/** A sideways flick of the left stick, with hysteresis: returns { armed side, edge } where edge = "left" / "right" on the frame
+/** A sideways flick of the fly stick (the RIGHT stick since 12-12), with hysteresis: returns { armed side, edge } where edge = "left" / "right" on the frame
  *  the stick crosses PAD.flickOn (two of them inside the double-tap window = the barrel roll, as on the keys / D-pad). */
 export function flickStep(prev, lx) {
   const side = prev || null;

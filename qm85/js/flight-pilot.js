@@ -15,6 +15,19 @@ const PUNCH_DIST = 0.2;
 const FIST = new THREE.Vector3(0, -0.46, 0.04); // fist, in arm-local space (arm hangs down -Y)
 const BLADE_LEN = 0.55; // a plasma blade runs on from the fist along the arm line (the bot is 1 m tall)
 const SWAGGER_HZ = 95 / 60; // 3BIZZLE's cruising bob, on the beat
+/** THE HOVER (owner 12-12: "on sovereign warfare the flying charecters fligh standing upright, and then they lean in the direction
+ *  they are flying... hovering upright in a dope floating but blasters ready state, then only lean fwd in flight position when
+ *  actually flying"): `run` 0 = a hover - stood up, blasters up front and aimed with the stick, a slow breath; 1 = flying flat out
+ *  in the Superman lay. Sovereign Warfare's flyPose numbers (src/flight.js FLY): lean back on a climb, bank into a slide. */
+export const HOVER = {
+  lean: 0.14, // rad: a hover's slight forward set (a fighter's stance, not a lean)
+  climbLean: 0.032, // rad of lean BACK per m/s of climb (Sovereign's pitchClimb)
+  leanBack: 0.45, // rad: the most he leans back
+  readyArm: -1.5, // arm rotation: blasters straight out front (arms hang along -Y)
+  readySpread: 0.05,
+  bobAmp: 0.05, // m: the hover's breath (Sovereign's bobAmp / bobHz)
+  bobHz: 0.45,
+};
 
 /**
  * THE ROSTER (owner 09-25: "recreate me and mahals bot to be designed similar to QM85's style of cute bot with hidden
@@ -45,6 +58,7 @@ export class Pilot {
     this.lean.add(this.spin);
     this.bot = spawn(look.model);
     this.bot.position.y = -0.5; // pivot around his middle
+    this.eyes = this.#eyeAnchors(); // the EYE BEAMS come out of here (flight-eyebeam.js)
     this.spin.add(this.bot);
     this.arms = [this.bot.getObjectByName("QM85_ArmR"), this.bot.getObjectByName("QM85_ArmL")];
     this.armBase = this.arms.map((a) => a.position.clone());
@@ -58,6 +72,29 @@ export class Pilot {
     fill.position.set(-0.6, 1.2, -2.4);
     this.frame.add(fill);
     root.add(this.frame);
+  }
+
+  /** Two anchors on his face, from the body mesh's box (the rig is 1 m tall, facing +Z): the eye beams start here. */
+  #eyeAnchors() {
+    const body = this.bot.getObjectByName("QM85_Body") ?? this.bot;
+    this.bot.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(body);
+    this.bot.worldToLocal(box.min);
+    this.bot.worldToLocal(box.max);
+    const h = box.max.y - box.min.y;
+    const w = box.max.x - box.min.x;
+    return [-1, 1].map((side) => {
+      const eye = new THREE.Object3D();
+      eye.position.set(side * w * 0.17, box.max.y - h * 0.16, box.max.z - 0.03);
+      this.bot.add(eye);
+      return eye;
+    });
+  }
+
+  /** World positions of both eyes this frame. */
+  eyesWorld() {
+    this.frame.updateMatrixWorld(true);
+    return this.eyes.map((e) => e.getWorldPosition(new THREE.Vector3()));
   }
 
   #buildThrusters() {
@@ -159,7 +196,7 @@ export class Pilot {
    * walk: opposite to the arms · air on foot: knees tucked · punch: fighting stance · roll / pound: full tuck ·
    * flight: a lazy flutter kick, locked straight on boost, dropped forward like landing gear on the airbrake.
    */
-  #legs(dt, { grounded, walk, t, hop, melee, boosting, braking, tuck }) {
+  #legs(dt, { grounded, walk, t, hop, melee, boosting, braking, tuck, run = 1 }) {
     if (!this.legs.every(Boolean)) return;
     this.legs.forEach((leg, i) => {
       let target;
@@ -170,6 +207,8 @@ export class Pilot {
       else if (braking) target = -0.7 - i * 0.12;
       else if (boosting) target = 0.05;
       else target = Math.sin(t * 3 + i * Math.PI) * 0.1; // flutter kick while cruising
+      // the hover stance: one knee up, the other hanging, a slow sway - blended into the flight legs as he picks up speed
+      if (!grounded && !tuck) target = THREE.MathUtils.lerp((i === 0 ? -0.32 : 0.1) + Math.sin(t * 1.4 + i) * 0.05, target, run);
       leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, target, grounded ? 18 : 8, dt);
     });
   }
@@ -288,17 +327,20 @@ export class Pilot {
     return this.charge.getWorldPosition(new THREE.Vector3());
   }
 
-  update(dt, { pos, yaw, pitch, bank, boosting, spin, t, blink, grounded = false, walk = 0, thrustColor = 0xc58bff, stealth = false, braking = false, upright = false, melee = null, hop = 0, tuck = false, swagger = false }) {
+  /** run: 0 = hovering upright, 1 = flying (the lay); left out = always flying (the old pose). climbV: m/s up (leans back). */
+  update(dt, { pos, yaw, pitch, bank, boosting, spin, t, blink, grounded = false, walk = 0, thrustColor = 0xc58bff, stealth = false, braking = false, upright = false, melee = null, hop = 0, tuck = false, swagger = false, run = 1, climbV = 0 }) {
     if (this.look.thrust && thrustColor !== 0xffffff) thrustColor = this.look.thrust; // each bot's own plume (stealth stays white)
     this.flexT = Math.max(0, this.flexT - dt);
     this.flameMat.color.setHex(thrustColor);
     this.frame.position.copy(pos);
-    this.frame.rotation.set(-pitch, yaw, bank);
+    // a hover keeps his body upright whatever he aims at (the arms carry the aim); flying, the body follows the pitch
+    this.frame.rotation.set(-pitch * run, yaw, bank);
     this.spin.rotation.y = spin;
     const bob = swagger && !grounded ? Math.sin(t * Math.PI * 2 * SWAGGER_HZ) : 0; // 3BIZZLE cruises with a lean on the beat
     this.spin.rotation.z = THREE.MathUtils.damp(this.spin.rotation.z, bob * 0.12, 8, dt);
     // FIGHT MODE and the BACK BLAST stand him up; flight tips him into the Superman pose
-    this.lean.rotation.x = THREE.MathUtils.damp(this.lean.rotation.x, grounded || upright ? 0 : LEAN, upright ? 18 : 10, dt);
+    const lay = THREE.MathUtils.clamp(HOVER.lean + (LEAN - HOVER.lean) * run - climbV * HOVER.climbLean, -HOVER.leanBack, LEAN);
+    this.lean.rotation.x = THREE.MathUtils.damp(this.lean.rotation.x, grounded || upright ? 0 : lay, upright ? 18 : 6, dt);
     this.aimHold = Math.max(0, (this.aimHold ?? 0) - dt);
     this.arms.forEach((arm, i) => {
       const side = i === 0 ? -1 : 1; // right arm sits at -X
@@ -318,6 +360,14 @@ export class Pilot {
         return;
       }
       const swim = Math.sin(t * 4 + i * Math.PI) * 0.07; // a lazy stroke while cruising
+      if (run < 0.5 && this.flexT <= 0) { // THE HOVER: blasters up front, aimed where the stick points (nose up = arms up)
+        const ready = THREE.MathUtils.clamp(HOVER.readyArm - pitch * (1 - run) - this.lean.rotation.x, -2.9, -0.3);
+        const x = THREE.MathUtils.lerp(ready, ARM_REACH + swim, run * 2) - k * 0.1;
+        arm.rotation.set(THREE.MathUtils.damp(arm.rotation.x, x, 14, dt), 0, THREE.MathUtils.damp(arm.rotation.z, side * HOVER.readySpread, 14, dt));
+        // the punch drives the fist out along the arm (up front at a hover, overhead in the lay)
+        arm.position.copy(this.armBase[i]).add(new THREE.Vector3(0, 0, k * PUNCH_DIST));
+        return;
+      }
       if (braking) { // AIRBRAKE flare: arms swept wide and back like air brakes
         arm.rotation.set(THREE.MathUtils.damp(arm.rotation.x, ARM_REACH + 0.75, 10, dt), 0, THREE.MathUtils.damp(arm.rotation.z, side * 1.05, 10, dt));
       } else if (this.flexT > 0) { // the show-off flex: arms thrown wide, then back to the Superman reach
@@ -326,8 +376,9 @@ export class Pilot {
       } else arm.rotation.set(ARM_REACH + swim - k * 0.12, 0, side * ARM_SPREAD);
       arm.position.copy(this.armBase[i]).add(new THREE.Vector3(0, k * PUNCH_DIST, 0));
     });
-    this.bot.position.y = grounded ? -0.5 + Math.abs(Math.sin(walk)) * 0.05 : -0.5; // a little step bounce
-    this.#legs(dt, { grounded, walk, t, hop, melee, boosting, braking, tuck });
+    const breath = HOVER.bobAmp * (1 - run) * Math.sin(t * Math.PI * 2 * HOVER.bobHz); // the hover breathes
+    this.bot.position.y = grounded ? -0.5 + Math.abs(Math.sin(walk)) * 0.05 : -0.5 + breath; // a little step bounce
+    this.#legs(dt, { grounded, walk, t, hop, melee, boosting, braking, tuck, run });
     this.#updateBlades(dt, grounded, t);
     const roar = braking ? 0.55 : stealth ? 4.2 : boosting ? 2.4 : 1; // STEALTH MODE: long plasma trails; the brake throttles the plume
     const flicker = () => 0.85 + Math.random() * 0.3;

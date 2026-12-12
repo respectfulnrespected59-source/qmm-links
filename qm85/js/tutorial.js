@@ -9,12 +9,12 @@ import { hud } from "./hud.js";
 
 // THE CONTROLLER (11-02): with an Xbox / PlayStation pad in his hands, every step names the pad's button (js/gamepad.js)
 const XB = {
-  steer: "RIGHT STICK — swivel and aim (UP = nose up). LEFT STICK — fly forward, back off, slide. Hold A to climb",
+  steer: "LEFT STICK — swivel and aim (flight sim: UP = dive, DOWN = climb). RIGHT STICK — fly forward, back off, slide. Hold A to climb",
   boost: "hold LT — THRUSTERS (the bar is your fuel)",
-  fire: "hold RT — BLASTERS. Aim the right stick at a drone",
+  fire: "hold RT — BLASTERS. Aim the left stick at a drone (hold L3 = EYE BEAMS)",
   missile: "X — HEAT-SEEKING MISSILE. Aim at a drone (it locks the nearest one ahead), 3 in the rack",
   special: "RB — SPECIAL: VLTRN8's DRONE SWARM · 3BIZZLE's MISSILE CANNON (3 missiles — needs blaster LV2: grab a CYAN beam)",
-  roll: "flick the LEFT STICK left or right TWICE — BARREL ROLL (untouchable while rolling)",
+  roll: "flick the RIGHT STICK left or right TWICE — BARREL ROLL (untouchable while rolling)",
   brake: "hold B — AIRBRAKE: flare, level out, hover",
   land: "get under 45 m over a street or rooftop and press Y — LAND (Y again = fly)",
   punch: "on foot: X — PUNCH (the VLTRNs swing their blades). Press it 3 times fast = the 3-HIT COMBO",

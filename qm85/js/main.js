@@ -291,7 +291,7 @@ pad.configure({
   togglePause,
   unlockAudio: () => { music.unlock(); sfx.unlock?.(); },
   status: () => (game.mode === "flight" && game.flight ? { shield: game.flight.shield, mega: Boolean(game.flight.mega?.busy), foot: Boolean(game.flight.fight?.active) } : null),
-  onConnect: (on) => hud.toast(on ? "CONTROLLER CONNECTED — L STICK FLY · R STICK AIM · RT BLASTERS · LT THRUSTERS · B AIRBRAKE · X MISSILE · Y LAND" : "CONTROLLER UNPLUGGED"),
+  onConnect: (on) => hud.toast(on ? "CONTROLLER CONNECTED — L STICK AIM · R STICK FLY · RT BLASTERS · L3 EYE BEAMS · LT THRUSTERS · B AIRBRAKE · X MISSILE · Y LAND" : "CONTROLLER UNPLUGGED"),
 });
 // The tab closed or the phone locked mid-mission: keep the run (a paused game is already saved).
 addEventListener("pagehide", () => {
