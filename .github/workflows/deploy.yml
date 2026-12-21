@@ -62,6 +62,7 @@ jobs:
           node tools/shot_site.mjs \
             / \
             /work/ \
+            /hire/ \
             /ai-audit/ \
             /leak-sheet/ \
             /articles/ \
