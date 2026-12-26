@@ -37,7 +37,10 @@ NOT third-party: Q'MARO zQ23 (qmaro.glb) is an original model generated on Tripo
 Quantum Melanin Media. It carries no CC-BY obligation and is deliberately absent from the
 attribution list above and from ui.js MODEL_CREDITS -- crediting it to a Sketchfab author
 would be a false attribution, not a courtesy. The same goes for QMM BOX DONK 26 (donk.glb)
-and QMM CUTTY 24 (cutlass.glb), added 2026-12-26: original models generated on Tripo3D by
+and QMM CUTTY 24 (cutlass.glb), added 2026-12-26, and for the twelve added after them the same
+day: QMM VELLY SS 70 (velle), CUTTY 70 (cutty70), COOGAH 68 (coog), CAMMY ROC-Z (rocz), MONTY 70
+(monte), TRACK HAWK (hawk), LIGHTNIN 150 (bolt), RAMMA V10 (ramv), SILVA RADO (rado), VIPAH GTS
+(venom), FIYAHBIRD 99 (bird) and THE GOAT 69 (goat): original models generated on Tripo3D by
 Quantum Melanin Media from its own pictures.
 
 Only CC Attribution models were used. ShareAlike and NonCommercial models were deliberately
