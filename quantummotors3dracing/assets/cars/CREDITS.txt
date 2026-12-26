@@ -36,14 +36,18 @@ CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 NOT third-party: Q'MARO zQ23 (qmaro.glb) is an original model generated on Tripo3D by
 Quantum Melanin Media. It carries no CC-BY obligation and is deliberately absent from the
 attribution list above and from ui.js MODEL_CREDITS -- crediting it to a Sketchfab author
-would be a false attribution, not a courtesy.
+would be a false attribution, not a courtesy. The same goes for QMM BOX DONK 26 (donk.glb)
+and QMM CUTTY 24 (cutlass.glb), added 2026-12-26: original models generated on Tripo3D by
+Quantum Melanin Media from its own pictures.
 
 Only CC Attribution models were used. ShareAlike and NonCommercial models were deliberately
 excluded -- ShareAlike would try to pull the game under its own terms, and NonCommercial
 rules out commercial release outright.
 
-Meshes are unmodified; they were re-rendered from a fixed camera angle, and one was recoloured
-to a second in-game livery. In-game car names are Quantum Melanin Media's own -- no
+The CC BY meshes HAVE been changed for the game (CC BY 4.0 asks that changes be indicated):
+their surfaces were smoothed, several were repainted in new liveries, the wheels cut out of
+some one-piece bodies were replaced with modelled wheels, and the phone build ships simplified
+copies. In-game car names are Quantum Melanin Media's own -- no
 affiliation with, or endorsement by, any vehicle manufacturer is claimed or implied.
 
 Track centrelines for the real circuits are (c) OpenStreetMap contributors (ODbL), via
