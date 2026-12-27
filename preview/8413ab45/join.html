@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Private preview</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080604;color:#fbf6ea;font:18px/1.6 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}</style>
+</head><body><p id="m">불러오는 중입니다.<br>Loading.</p>
+<script>(async()=>{
+const say=(t)=>{document.getElementById('m').innerHTML=t};
+const SLOT='preview.key';
+let key=(location.hash.match(/^#k=([\w-]{22})$/)||[])[1];
+try{if(key)localStorage.setItem(SLOT,key);else key=localStorage.getItem(SLOT)}catch(e){console.warn('No storage on this phone',e)}
+if(!key)return say('롭이 보낸 전체 링크를 열어 주세요.<br>Please open the full link Rob sent you.');
+try{
+const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'=='),c=>c.charCodeAt(0));
+const res=await fetch('join.bin',{cache:'no-cache'});if(!res.ok)throw new Error('HTTP '+res.status);
+const data=new Uint8Array(await res.arrayBuffer());
+const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+const page=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},k,data.slice(12)));
+document.open();document.write(page);document.close();
+}catch(e){console.error(e);say('페이지를 열 수 없습니다. 롭에게 알려 주세요.<br>This page could not open. Please tell Rob.')}
+})()</script></body></html>
