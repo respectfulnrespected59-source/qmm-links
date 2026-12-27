@@ -1,0 +1,53 @@
+{
+ "_note": "COSMIC DESCENT panoramas (src/cosmicsky.js PanoStore). 12-10 photoreal set: RealVisXL V5.0 + 360Redmond, seamless-x, 3072x1536 game copies (~19 MB GPU each, 3 resident = ~57 MB; was 2048x1024). Best of 3 takes per part; tools/pano/prompts.json seeds reproduce them with --base realvis --hires 3072x1536 --game-size 3072x1536 --steps 40.",
+ "available": [
+  {
+   "name": "p00_nuvenus",
+   "yaw": 0
+  },
+  {
+   "name": "p01_milkyway",
+   "yaw": 0
+  },
+  {
+   "name": "p02_blackhole",
+   "yaw": 0
+  },
+  {
+   "name": "p03_vanallen",
+   "yaw": 0
+  },
+  {
+   "name": "p04_equinox",
+   "yaw": 0
+  },
+  {
+   "name": "p05_virgo",
+   "yaw": 0
+  },
+  {
+   "name": "p06_kemet",
+   "yaw": 0
+  },
+  {
+   "name": "p07_kilimanjaro",
+   "yaw": 0
+  },
+  {
+   "name": "p08_himalaya",
+   "yaw": 0
+  },
+  {
+   "name": "p09_amazon",
+   "yaw": 0
+  },
+  {
+   "name": "p10_mesas",
+   "yaw": 0
+  },
+  {
+   "name": "p11_oakland",
+   "yaw": 0
+  }
+ ]
+}
