@@ -124,6 +124,20 @@
     <priority>0.8</priority>
   </url>
 
+  <url>
+    <loc>https://quantummelaninmedia.com/neuralese/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://quantummelaninmedia.com/neuralese/ch1.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
   <!-- MORE ARTICLE ENTRIES GO HERE.
        One <url> block per published comparison article.
        Update <lastmod> whenever an article is materially edited, then re-ping

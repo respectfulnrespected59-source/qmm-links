@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Neuralese, Chapter 1: words become numbers (free)</title>
+<link rel="canonical" href="https://quantummelaninmedia.com/neuralese/ch1.html"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="description" content="Chapter 1 of an interactive workbook on neuralese, called Words become numbers. Readers type any word or name and watch a real AI's cutter chop it into tokens with ID numbers, replay the exact rounds that built a word, look up a word's neighbors, run a fair test, compare languages, and do practice problems with an answer key.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="book.css"></head><body>
+<header><div class="top"><img src="symbol.jpg" alt="The neuralese symbol"><p><a href="./">Neuralese, the workbook</a><br>Chapter 1, free</p></div>
+<h1>Words become numbers</h1>
+<p><span class="m">An AI never sees letters the way you do. It chops your words into pieces and swaps every piece for a number. This is a real AI's cutter, running right here on your screen. Type your name.</span></p>
+<label for="c-in">Type anything</label><input type="text" id="c-in" value="Quantum Melanin" maxlength="1500" autocomplete="off" spellcheck="false">
+<div class="row" id="c-pre"></div>
+<label class="check"><input type="checkbox" id="c-mid"> Put it in the middle of a sentence (adds a space in front)</label>
+<div class="cut" id="c-out"></div><p class="big" id="c-n" role="status"></p><p class="note" id="c-say"></p></header>
+
+<section class="band" id="glue"><h2>Watch a word get built</h2>
+<div class="two"><div><p>Nobody wrote a list of pieces. The cutter started with 256 little ones, read a mountain of writing, and glued together the two neighbors it saw most. Then it counted again. It did that <strong>50,000 times</strong>.</p>
+<p>Pick a word and replay the exact rounds that built it.</p>
+<label for="g-in">One word</label><input type="text" id="g-in" value="dunk" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false">
+<div class="row"><button class="go" id="g-next">Next round</button><button id="g-all">Show them all</button><button id="g-reset">Start over</button></div></div>
+<div><ol class="steps" id="g-out"></ol><p class="note" id="g-say" role="status"></p></div></div></section>
+
+<section id="id"><h2>What the ID number tells you</h2>
+<div class="two"><div><p>The ID is a place in line. There were 256 starter pieces, then one new piece per round, and the count starts at zero. So for any glued piece:</p>
+<p class="big">ID = round + 255</p><p>Check it on your word: <span id="i-say"></span></p></div>
+<div><h3>Next door on the list</h3><p class="note">These sit right beside your piece by ID number.</p><div id="i-out"></div></div></div></section>
+
+<section class="band" id="near"><h2>Open the locker</h2>
+<div class="two"><div><p>Behind every ID is a list of 768 numbers, like 768 sliders set one certain way. Compare two pieces slider by slider and you get a score. 1.00 is a perfect match, and two random words usually land near 0.25.</p>
+<label for="n-in">Pick a common word</label><input type="text" id="n-in" value="Oakland" maxlength="24" autocomplete="off" spellcheck="false" list="n-list"><datalist id="n-list"></datalist>
+<div class="row" id="n-pre"></div><p class="note" id="n-say" role="status"></p></div><div id="n-out"></div></div>
+<p class="note">About 5,000 common words work here. Some neighbors are junk left over from the web, and we left those in so you can see them. We took out slurs and crude words.</p></section>
+
+<section id="test"><h2>Run the fair test yourself</h2>
+<p><span class="m"><strong>The claim:</strong> "The ID number holds the meaning." If that's true, two pieces with next-door IDs should be more alike than two strangers. Draw some pairs and look.</span></p>
+<div class="row"><button class="go" id="t-go">Draw 40 more pairs of each</button><button id="t-reset">Clear</button></div>
+<div id="t-out"></div><p id="t-say" role="status"></p></section>
+
+<section class="band" id="price"><h2>Same words, different price</h2>
+<p><span class="m">These are the same two sentences, Article 1 of the Universal Declaration of Human Rights, in four languages. Switch between this 2019 cutter and a newer one.</span></p>
+<div class="row"><button id="p-old" aria-pressed="true">2019 cutter</button><button id="p-new" aria-pressed="false">2024 cutter</button></div>
+<div id="p-out"></div><p id="p-say" role="status"></p>
+<p class="note">Why the gap? The people who built the 2019 AI wrote that they "deliberately removed non-English webpages" from what it learned on. So it had plenty of practice gluing English.</p></section>
+
+<section id="work"><h2>Your turn</h2><ol class="q">
+<li><h3>Guess the cut</h3><p>Each word is typed all by itself. How many pieces?</p><p class="big" id="w-word"></p><div class="row" id="w-btn"></div><p id="w-say" role="status"></p></li>
+<li><h3>Chop your family</h3><p>Use the cutter at the top. Write down five names from your family and how many pieces each one takes, first by itself, then in the middle of a sentence.</p><label for="a-fam">Your list</label><textarea id="a-fam" rows="4"></textarea></li>
+<li><h3>Find the round</h3><p>The piece "·Oakland" has ID 12,369. Which round built it?</p><label for="a-round">Round</label><input type="number" id="a-round" inputmode="numeric"><div class="row"><button data-check="round">Check it</button></div><p id="s-round" role="status"></p></li>
+<li><h3>Do the money</h3><p>A company charges $3 for every million pieces. A flyer takes 500 pieces in English. In Amharic, on the old cutter, it takes about 7.6 times as many. How many dollars does it cost to send the Amharic one 1,000 times?</p><label for="a-money">Dollars</label><input type="number" id="a-money" inputmode="decimal"><div class="row"><button data-check="money">Check it</button></div><p id="s-money" role="status"></p></li>
+<li><h3>True or false</h3><div id="tf"></div></li>
+<li><h3>Write a claim, then try to break it</h3><p>Pick something you believe about AI. Fill in all three lines. This is the habit the whole class is built on.</p>
+<label for="a-claim">The claim</label><textarea id="a-claim" rows="2"></textarea><label for="a-test">A test that could prove it wrong</label><textarea id="a-test" rows="2"></textarea><label for="a-run">What happened when you ran it</label><textarea id="a-run" rows="2"></textarea></li>
+<li><h3>Say it in your own words</h3><p>Explain a token to somebody at your table in two sentences. If they get it, you've got it.</p><label for="a-own">Your two sentences</label><textarea id="a-own" rows="3"></textarea></li></ol>
+<p class="note noprint" id="save-say">What you type stays in this browser. Nothing gets sent to us.</p><div class="row"><button id="copy">Copy my answers</button><button id="print" hidden>Print my pages</button><span id="copy-say" role="status" style="align-self:center"></span></div>
+<h3 style="margin-top:1.4em">Answer key</h3>
+<details><summary>3. Find the round</summary><p>12,369 − 255 = 12,114. Type Oakland into "Watch a word get built" and you'll see that round.</p></details>
+<details><summary>4. Do the money</summary><p>500 × 7.6 = 3,800 pieces. Sent 1,000 times, that's 3,800,000 pieces. 3.8 × $3 = $11.40. The English one costs $1.50.</p></details>
+<details><summary>5. True or false</summary><p id="tf-key"></p></details></section>
+
+<section class="band"><div class="two"><div><h2>What we didn't prove</h2><p>This is one small AI from 2019. Bigger ones use their own cutters, so your counts will come out different there.</p>
+<p>The 768 numbers are where the meaning starts. Once the AI reads the rest of a sentence, those numbers change. Chapter 4 catches them changing.</p><p>"Words that belong together" in the fair test is 15 pairs we picked by hand.</p></div>
+<div><h2>Where it comes from</h2><p class="note">The AI: GPT-2 small, OpenAI, 2019. Its merge list and its 768 numbers per piece are used here unchanged.<br>How the gluing works: Sennrich, Haddow and Birch, 2015, "Neural Machine Translation of Rare Words with Subword Units."<br>What it learned from: Radford and others, 2019, "Language Models are Unsupervised Multitask Learners."<br>Unfair prices between languages: Petrov and others, 2023, "Language Model Tokenizers Introduce Unfairness Between Languages."<br>The 2024 cutter: OpenAI's o200k_base.</p></div></div></section>
+<footer><p><strong><a href="./#buy">Next, Chapter 2: Meaning is a place.</a></strong> Love and hate turn out to be neighbors, and you'll walk over there and see why.</p><p><a href="./#buy">Get all eight chapters, $50</a></p><p class="note">Made by Quantum Melanin Media.</p></footer>
+
+<script src="book.js"></script><script src="bpe.js"></script><script src="ch1_data.js"></script>
+<script>{
+const D=window.CH1;
+BPE.load(D.merges);
+const show=t=>t===null?'▯':esc(t).replace(/^ /,'<i>·</i>').replace(/\n/g,'↵').replace(/\t/g,'⇥');
+const chip=(p,i)=>`<span><b class="k${i%5}">${show(p.text)}</b>${p.id===undefined?'':num(p.id)}</span>`;
+const pl=n=>n===1?'1 piece':num(n)+' pieces';
+
+function chop(){const t=$('c-in').value,s=$('c-mid').checked&&t?' '+t:t,P=BPE.cut(s);$('c-out').innerHTML=P.slice(0,300).map(chip).join('');$('c-n').textContent=t?pl(P.length):'';
+ $('c-say').textContent=!t?'Type a word to see it get cut.':P.some(p=>p.text===null)?'A ▯ means the piece is only part of one symbol. Emojis and some alphabets get split smaller than a letter.':'The gold dot marks a space. The number under each piece is its ID, and those IDs are all the AI gets.';}
+$('c-in').oninput=chop;$('c-mid').onchange=chop;presets($('c-pre'),['neuralese','unbelievable','DUNK','Keisha','Oluwaseun','😂🔥✊🏿','s-t-r-a-w-b-e-r-r-y'],t=>{$('c-in').value=t;chop();});
+
+let G=[],at=0;const gword=()=>' '+($('g-in').value.trim().split(/\s+/)[0]||'dunk');
+function glue(all){$('g-out').innerHTML=G.slice(0,at+1).map(s=>`<li><strong>${s.round?'Round '+num(s.round):'Starts as'}</strong><div class="cut">${s.parts.map((p,i)=>chip({text:BPE.read(p)},i)).join('')}</div></li>`).join('');
+ const done=at>=G.length-1,n=G.at(-1).parts.length;$('g-next').disabled=$('g-all').disabled=done;$('g-say').textContent=!done?'':n===1?`Built. The whole word became one piece in round ${num(G.at(-1).round)}.`:`It ran out of glue here. This word stays in ${n} pieces, because the cutter never saw it enough to finish it.`;}
+function gset(all){G=BPE.glue(gword());at=all?G.length-1:0;glue();idshow();}
+$('g-in').oninput=()=>gset(false);$('g-next').onclick=()=>{at=Math.min(at+1,G.length-1);glue();};$('g-all').onclick=()=>{at=G.length-1;glue();};$('g-reset').onclick=()=>{at=0;glue();};
+
+const L=D.merges.split('\n'),pieceAt=i=>i>=256&&i<50256?BPE.read(L[i-256].replace(' ','')):null;
+function idshow(){const last=G.at(-1),piece=last.parts.slice().sort((a,b)=>b.length-a.length)[0],id=BPE.idOf(piece),r=id-255;
+ $('i-say').innerHTML=id<256?`"${show(BPE.read(piece))}" is one of the 256 starters, so no round built it.`:`"${show(BPE.read(piece))}" was built in round ${num(r)}. ${num(r)} + 255 = <strong>${num(id)}</strong>, and that's its ID.`;
+ $('i-out').innerHTML='<div class="cut">'+[-3,-2,-1,0,1,2,3].map(k=>id+k).filter(i=>i>=256&&i<50256).map(i=>`<span><b class="${i===id?'k1':'k0'}">${show(pieceAt(i))}</b>${num(i)}</span>`).join('')+'</div>';}
+
+const names=Object.keys(D.near);$('n-list').innerHTML=names.slice(0,600).map(w=>`<option value="${esc(w)}">`).join('');
+function nearby(){const q=$('n-in').value.trim(),k=[q,q.toLowerCase(),q.charAt(0).toUpperCase()+q.slice(1)].find(w=>Object.hasOwn(D.near,w));
+ if(!k){$('n-say').textContent=q?`"${q}" isn't in our list of common one-piece words. Try another one.`:'Type a word.';$('n-out').innerHTML='';return;}
+ $('n-say').textContent=`The six closest words to "${k}", out of about 32,000 whole-word pieces.`.replace('32,000',num(D.pool));$('n-out').innerHTML=D.near[k].map(([w,v],i)=>bar(w,v,v.toFixed(2),i?'':'win')).join('');}
+$('n-in').oninput=nearby;presets($('n-pre'),['Tuesday','dunk','love','guitar','grandmother','king','Africa'],t=>{$('n-in').value=t;nearby();});
+
+const KIND=[['door','Next-door ID numbers','#a46bff'],['rand','Total strangers','#8d82a8'],['family','Words that belong together','#ffb52e']];let drawn=0;
+function test(){const mean=a=>a.reduce((s,p)=>s+p[2],0)/a.length,out={};$('t-out').innerHTML=KIND.map(([k,n,c])=>{const a=D[k].slice(0,k==='family'?(drawn?15:0):drawn),m=a.length?mean(a):0;out[k]=m;
+ return `<h3>${n}: ${a.length?m.toFixed(2)+' on average, '+a.length+' pairs':'nothing drawn yet'}</h3><div class="dots" role="img" aria-label="${n}, average ${m.toFixed(2)}">${a.map((p,i)=>`<i title="${esc(p[0])} and ${esc(p[1])}: ${p[2]}" style="left:${Math.max(0,Math.min(1,p[2]))*100}%;bottom:${4+(i*7)%44}px;background:${c}"></i>`).join('')}${a.length?`<u style="left:${m*100}%"></u>`:''}</div>`;}).join('');
+ $('t-say').innerHTML=!drawn?'Left side means nothing alike. Right side means twins.':`Next-door pairs average <strong>${out.door.toFixed(2)}</strong> and strangers average <strong>${out.rand.toFixed(2)}</strong>. ${Math.abs(out.door-out.rand)<.03?'That\'s about the same, so the claim breaks. The ID doesn\'t hold the meaning.':'Close, with some luck in the draw. Draw more pairs and watch them settle.'} Words that belong together average <strong>${out.family.toFixed(2)}</strong>, so the sliders do hold something.`;$('t-go').disabled=drawn>=400;}
+$('t-go').onclick=()=>{drawn=Math.min(400,drawn+40);test();};$('t-reset').onclick=()=>{drawn=0;test();};
+
+let nw=0;function price(){const A=Object.entries(D.lang),e=D.lang.English[1+nw],top=Math.max(...A.map(([,v])=>v[1]));$('p-old').setAttribute('aria-pressed',!nw);$('p-new').setAttribute('aria-pressed',!!nw);
+ $('p-out').innerHTML=A.map(([n,v])=>bar(n,v[1+nw]/top,pl(v[1+nw]).replace(' pieces',''),n==='English'?'win':'')+`<p class="note" lang="${{English:'en',Spanish:'es',Swahili:'sw',Amharic:'am'}[n]}">${esc(v[0])}</p>`).join('');
+ const a=D.lang.Amharic[1+nw];$('p-say').innerHTML=`If the English costs <strong>$1.00</strong>, the Amharic costs <strong>$${(a/e).toFixed(2)}</strong> on this cutter.`;}
+$('p-old').onclick=()=>{nw=0;price();};$('p-new').onclick=()=>{nw=1;price();};
+
+const W=['basketball','Rob','Mahal','strawberry','hello','grandmother','Tess','melanin','rhythm','Beyoncé','Oakland','sweet'];let wi=0,right=0;
+function ask(){$('w-word').textContent=W[wi%W.length];$('w-btn').innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}">${n}</button>`).join('');}
+$('w-btn').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.next){wi++;$('w-say').textContent='';ask();return;}const P=BPE.cut(W[wi%W.length]),n=P.length,hit=+b.dataset.n===n;right+=hit;
+ $('w-btn').querySelectorAll('button').forEach(x=>{x.disabled=true;if(+x.dataset.n===n)x.className='yes';else if(x===b)x.className='nope';});$('w-btn').insertAdjacentHTML('beforeend','<button class="go" data-next="1">Next word</button>');
+ $('w-say').innerHTML=`<span class="${hit?'ok':'no'}">${hit?'Right!':'Not this time.'}</span> It cuts into ${P.map(p=>'<strong>'+show(p.text)+'</strong>').join(' + ')}. You've got ${right} out of ${wi+1}.`;};
+
+checkNumbers({round:[v=>v===12114,'Right! 12,369 − 255 = 12,114.','Not yet. The ID is the round plus 255, so work backward.'],money:[v=>Math.abs(v-11.4)<=.06,'Right! $11.40, and the English one costs $1.50.','Not yet. Find the pieces for one flyer, then for 1,000, then price them by the million.']});
+trueFalse([['A token is always a whole word.',0,'"unbelievable" typed by itself takes four.'],['Putting a space in front of a word can change how it gets cut.',1,'"dunk" goes from two pieces to one.'],['A name that takes five pieces is a worse name.',0,'It only means the cutter didn\'t run into it much.'],['Two pieces with next-door ID numbers mean about the same thing.',0,'You ran that test yourself.'],['The 2024 cutter made every language cost the same.',0,'Amharic still takes more than five times as many pieces as English.']]);
+keepAnswers('nz1-','Neuralese, Chapter 1',{'a-fam':'Chop your family','a-round':'Find the round','a-money':'Do the money (dollars)','a-claim':'The claim','a-test':'A test that could prove it wrong','a-run':'What happened','a-own':'A token, in my own words'});
+chop();gset(false);nearby();test();price();ask();
+}</script></body></html>

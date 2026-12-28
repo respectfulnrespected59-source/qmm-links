@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Opening your Neuralese workbook</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../book.css">
+<style>main{max-width:640px;margin:0 auto;padding:clamp(32px,7vw,84px) max(5vw,16px)}main video{width:200px;border-radius:14px;display:block;margin-bottom:22px}a.go{display:inline-block;background:var(--gold);color:#1c1002;font-weight:700;text-decoration:none;padding:13px 22px;border-radius:8px}</style></head>
+<body><main><video src="../symbol.mp4" poster="../symbol.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+<h1 id="h">Opening your workbook</h1><p id="say" role="status">Thank you! The book is waking up. The first time can take about a minute, so keep this page open.</p>
+<div class="row" id="more" hidden><a class="go" id="go" href="https://neuralese-workbook.onrender.com/">Open your workbook</a></div></main>
+<script>{
+/* Stripe sends the buyer here. The book's server naps when nobody's reading, so wake it first, then hand over the checkout id. */
+const APP='https://neuralese-workbook.onrender.com',GIVE_UP_MS=120000,PAUSE_MS=2500,$=i=>document.getElementById(i);
+const id=new URLSearchParams(location.search).get('checkout')||'';
+const real=/^cs_(test|live)_[A-Za-z0-9]{10,250}$/.test(id);
+const next=real?`${APP}/open?checkout=${id}`:`${APP}/`;
+$('go').href=next;
+const show=(title,text)=>{$('h').textContent=title;$('say').textContent=text;$('more').hidden=false;};
+const awake=async()=>{try{const r=await fetch(`${APP}/health`,{cache:'no-store'});return r.ok&&(await r.json()).configured===true;}catch{return false;}};
+const wait=async()=>{const t0=Date.now();while(Date.now()-t0<GIVE_UP_MS){if(await awake()){location.replace(next);return;}await new Promise(r=>setTimeout(r,PAUSE_MS));}
+show('Still waking up','This is taking longer than usual. Your payment is safe. Press the button to try, and if it still won\'t open, email us from quantummelaninmedia.com/hire.');};
+if(real)wait();else show('Open your workbook','If you already bought it, press the button and type your book code.');
+}</script></body></html>

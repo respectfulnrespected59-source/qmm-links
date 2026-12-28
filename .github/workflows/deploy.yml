@@ -76,6 +76,9 @@ jobs:
             /course/lesson-2-3c842e2f/ \
             /course/workbook/ \
             /melanin-key/ \
+            /neuralese/ \
+            /neuralese/ch1.html \
+            /neuralese/welcome/ \
             /theunerased/
 
       # Uploaded even when the gate fails — the screenshots are how you see WHAT broke.
